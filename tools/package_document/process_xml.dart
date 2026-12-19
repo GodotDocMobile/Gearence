@@ -266,6 +266,7 @@ ClassContent parseXML(XmlElement node, Isar isar) {
           ..index = attr(a, 'index')
           ..name = attr(a, 'name')
           ..type = attr(a, 'type')
+          ..enumValue = attr(a, 'enum')
           ..defaultValue = attr(a, 'default'))
         .toList();
 
