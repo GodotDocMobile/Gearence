@@ -144,6 +144,12 @@ void setNodeType(ClassContent classContent) {
   }
 }
 
+int _compareArgIndex(String? a, String? b) {
+  final ai = int.tryParse(a ?? '') ?? 0;
+  final bi = int.tryParse(b ?? '') ?? 0;
+  return ai.compareTo(bi);
+}
+
 ClassContent parseXML(XmlElement node, Isar isar) {
   // Use a helper for cleaner attribute access
   String? attr(XmlElement el, String name) => el.getAttribute(name);
@@ -217,7 +223,7 @@ ClassContent parseXML(XmlElement node, Isar isar) {
         .toList();
 
     // Ensure arguments are in order
-    args.sort((a, b) => (a.index ?? "0").compareTo(b.index ?? "0"));
+    args.sort((a, b) => _compareArgIndex(a.index, b.index));
 
     return Method()
       ..name = attr(el, 'name')
@@ -232,19 +238,24 @@ ClassContent parseXML(XmlElement node, Isar isar) {
   });
 
   // Signals
-  rtn.signals = mapTags(
-      'signals',
-      'signal',
-      (el) => Signal()
-        ..name = attr(el, 'name')
-        ..description = getTxt(el, 'description')
-        ..arguments = el
-            .findElements('argument')
-            .map((a) => SignalArgument()
-              ..index = attr(a, 'index')
-              ..name = attr(a, 'name')
-              ..type = attr(a, 'type'))
-            .toList());
+  rtn.signals = mapTags('signals', 'signal', (el) {
+    // Godot 4.x uses 'param'; older versions use 'argument'.
+    final argNodes = el.findElements('param').isNotEmpty
+        ? el.findElements('param')
+        : el.findElements('argument');
+    final args = argNodes
+        .map((a) => SignalArgument()
+          ..index = attr(a, 'index')
+          ..name = attr(a, 'name')
+          ..type = attr(a, 'type'))
+        .toList();
+    args.sort((a, b) => _compareArgIndex(a.index, b.index));
+
+    return Signal()
+      ..name = attr(el, 'name')
+      ..description = getTxt(el, 'description')
+      ..arguments = args;
+  });
 
   // Theme Items
   rtn.themeItems = mapTags(
@@ -271,7 +282,7 @@ ClassContent parseXML(XmlElement node, Isar isar) {
         .toList();
 
     // Standard ordering check
-    args.sort((a, b) => (a.index ?? "0").compareTo(b.index ?? "0"));
+    args.sort((a, b) => _compareArgIndex(a.index, b.index));
 
     return Annotation()
       ..name = attr(el, 'name')

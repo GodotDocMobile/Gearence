@@ -74,41 +74,40 @@ void main(List<String> arguments) async {
 
   bool skipPull = argParseResult['skip_pull'];
 
-  for (String version in godotVersions) {
-    // 1. Fetch all updates from the remote first
-    // This ensures your local machine knows about any new commits or tags
-    if (!skipPull) {
-      await Process.run('git', ['fetch', '--all'], workingDirectory: godotPath);
+  // Fetch once before iterating instead of once per version.
+  if (!skipPull) {
+    final fetchResult = await Process.run('git', ['fetch', '--all', '--prune'],
+        workingDirectory: godotPath);
+    if (fetchResult.exitCode != 0) {
+      print("Warning: git fetch failed: ${fetchResult.stderr}");
     }
+  }
 
+  for (String version in godotVersions) {
     try {
-      // 2. Decide if you want the "Stable Tag" or the "Maintenance Branch"
-      // Usually, checking out the branch (e.g., '4.6') is better for docs.
+      // 1. Use the maintenance branch for this version (e.g., '4.6').
       String target = version;
 
       print("Switching to: $target");
 
-      // Use 'checkout' with a force flag to clear any accidental local changes
-
-      final checkoutResult = await Process.run(
-          'git', ['checkout', '-f', target],
+      // 2. Reset the local branch to the freshly fetched remote branch when
+      // available, avoiding a network pull for every version.
+      final remoteRef = await Process.run(
+          'git', ['rev-parse', '--verify', '--quiet', 'origin/$target'],
           workingDirectory: godotPath);
+      final checkoutArgs = remoteRef.exitCode == 0
+          ? ['checkout', '-f', '-B', target, 'origin/$target']
+          : ['checkout', '-f', target];
+      final checkoutResult =
+          await Process.run('git', checkoutArgs, workingDirectory: godotPath);
 
       if (checkoutResult.exitCode != 0) {
-        print("Error: Could not find $target. Skipping.");
+        print(
+            "Error: Could not find $target. Skipping. ${checkoutResult.stderr}");
         continue;
       }
 
-      // 3. Pull the latest commits if it's a branch
-      // Note: If 'target' is a Tag, 'git pull' will do nothing/error.
-
-      if (!skipPull) {
-        await Process.run('git', ['pull', 'origin', target],
-            workingDirectory: godotPath);
-        print("Successfully updated to the latest $version docs.");
-      }
-
-      // 4. Process as usual
+      // 3. Process as usual
       await processGodotVersion(godotPath, outputPath, version);
     } catch (e) {
       print("Error processing version $version: $e");
@@ -118,8 +117,8 @@ void main(List<String> arguments) async {
   // remove temp db file and lock file
   final db = join(outputPath, 'godot_temp.isar');
   final lock = '${db}.lock';
-  await File(db).delete();
-  await File(lock).delete();
+  if (File(db).existsSync()) await File(db).delete();
+  if (File(lock).existsSync()) await File(lock).delete();
 
   // write ConfigContent
   final format = DateFormat('yyyy-MM-dd');

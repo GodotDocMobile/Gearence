@@ -23,7 +23,17 @@ List<String> processTranslations(String godotPath, Isar isar) {
   final poFiles = translationDir
       .listSync()
       .whereType<File>()
-      .where((f) => f.path.endsWith('.po'));
+      .where((f) => f.path.endsWith('.po'))
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+
+  if (poFiles.isEmpty) return languages;
+
+  // Load existing translations once for O(1) lookup across all locales.
+  final allExisting = isar.translations.where().findAll();
+  final Map<String, Translation> cache = {
+    for (var t in allExisting) t.msgid!: t
+  };
 
   for (var file in poFiles) {
     final locale = basenameWithoutExtension(file.path);
@@ -32,25 +42,19 @@ List<String> processTranslations(String godotPath, Isar isar) {
     print("Parsing $locale...");
     final Map<String, String> newTranslations = parsePoFile(file.path);
 
-    // 1. Pull existing translations into a Map for O(1) lookup
-    final allExisting = isar.translations.where().findAll();
-    final Map<String, Translation> cache = {
-      for (var t in allExisting) t.msgid!: t
-    };
-
-    // 2. Process in RAM
+    // Process in RAM.
     for (var entry in newTranslations.entries) {
       final msgid = fixJsonEscaping(entry.key);
       final msgstr = fixJsonEscaping(entry.value);
 
       if (cache.containsKey(msgid)) {
-        // Update existing object in RAM
+        // Update existing object in RAM.
         cache[msgid]!.translations ??= [];
         cache[msgid]!.translations!.add(LocaleString()
           ..locale = locale
           ..value = msgstr);
       } else {
-        // Create new object in RAM
+        // Create new object in RAM.
         cache[msgid] = Translation(id: isar.translations.autoIncrement())
           ..msgid = msgid
           ..translations = [
@@ -60,13 +64,13 @@ List<String> processTranslations(String godotPath, Isar isar) {
           ];
       }
     }
-
-    // 3. ONE big transaction per file
-    print("Writing $locale to Isar...");
-    isar.write((isar) {
-      isar.translations.putAll(cache.values.toList());
-    });
   }
+
+  // One write for all locales instead of rewriting the full cache per file.
+  print("Writing ${languages.length} locales to Isar...");
+  isar.write((isar) {
+    isar.translations.putAll(cache.values.toList());
+  });
 
   return languages;
 }
