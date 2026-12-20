@@ -343,13 +343,13 @@ class _ClassListState extends State<ClassList> {
               versionNumber >= 3.4 &&
               translation != 'en';
           final totalClasses = ClassRepository.getClassList().length;
-          final subtitleParts = <String>[];
-          if (_hasActiveFilters) {
-            subtitleParts.add('${classes.length} of $totalClasses classes');
-          }
-          if (showTranslation) {
-            subtitleParts.add('Translation: $translation');
-          }
+          final subtitleParts = <String>[
+            _hasActiveFilters
+                ? '${classes.length} of $totalClasses classes'
+                : '$totalClasses classes',
+            if (showTranslation) translation,
+          ];
+          final subtitle = subtitleParts.join(' · ');
           final titleStyle = _classTitleStyle(context);
 
           return Scaffold(
@@ -357,18 +357,22 @@ class _ClassListState extends State<ClassList> {
             appBar: AppBar(
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text("Godot v$currentVersion classes"),
-                  if (subtitleParts.isNotEmpty)
-                    Text(
-                      subtitleParts.join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
+                  Text(
+                    'Godot v$currentVersion',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
                     ),
+                  ),
                 ],
               ),
               actions: <Widget>[
@@ -376,6 +380,8 @@ class _ClassListState extends State<ClassList> {
                   tooltip: 'Filter classes shown on the list',
                   icon: Badge(
                     isLabelVisible: _activeFilterCount > 0,
+                    backgroundColor: scheme.primary,
+                    textColor: scheme.onPrimary,
                     label: Text('$_activeFilterCount'),
                     child: const Icon(Icons.filter_alt_outlined),
                   ),
