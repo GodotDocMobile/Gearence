@@ -69,6 +69,8 @@ flutter analyze
 flutter test
 ```
 
+> The documentation tests validate the bundled Isar databases across all supported Godot versions and translations. Run `dart run tools/fetch_isar.dart --output assets/` first if `assets/` is empty; otherwise those tests are skipped.
+
 ---
 
 ## 🤝 Contributing
