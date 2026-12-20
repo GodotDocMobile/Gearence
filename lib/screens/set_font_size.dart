@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -22,8 +21,6 @@ class SetFontSize extends StatefulWidget {
 
 class _SetFontSizeState extends State<SetFontSize>
     with SingleTickerProviderStateMixin {
-  double bottomHeight = 130;
-
   late SettingsRepository settingsRepository;
   late UserSetting fontSizeRecord;
   late int dbFontSize;
@@ -31,12 +28,10 @@ class _SetFontSizeState extends State<SetFontSize>
 
   bool save = false;
 
-  ClassContent dummyNode = dummyClass;
-  // var node = ClassDB().getDB().firstWhere((element) => element.name == 'Node');
+  late ClassContent _previewClass;
 
   TabController? tabController;
   List<ClassTab> _tabs = [];
-  final _streamController = StreamController<TapEventArg?>.broadcast();
 
   Map<String, String> _translationCache = {};
 
@@ -50,25 +45,20 @@ class _SetFontSizeState extends State<SetFontSize>
     dbFontSize = fontSizeRecord.intValue!;
 
     final node = docIsar.classContents.where().nameEqualTo('Node').findFirst()!;
-    dummyNode.constants = node.constants;
-    dummyNode.members = node.members;
-    dummyNode.methods = node.methods;
-    dummyNode.signals = node.signals;
+    _previewClass = _buildPreviewClass(node);
 
-    setState(() {
-      _translationCache = batchTranslate([
-        UIInfoKeys.info,
-        UIInfoKeys.enumerations,
-        UIInfoKeys.constants,
-        UIInfoKeys.properties,
-        UIInfoKeys.methods,
-        UIInfoKeys.signals,
-        UIInfoKeys.themeProperties,
-        UIInfoKeys.annotations,
-      ]);
-    });
+    _translationCache = batchTranslate([
+      UIInfoKeys.info,
+      UIInfoKeys.enumerations,
+      UIInfoKeys.constants,
+      UIInfoKeys.properties,
+      UIInfoKeys.methods,
+      UIInfoKeys.signals,
+      UIInfoKeys.themeProperties,
+      UIInfoKeys.annotations,
+    ]);
 
-    _tabs = getClassTabs(dummyNode, context, _translationCache);
+    _tabs = getClassTabs(_previewClass, context, _translationCache);
     tabController = TabController(
       vsync: this,
       length: _tabs.length,
@@ -78,39 +68,52 @@ class _SetFontSizeState extends State<SetFontSize>
   @override
   void dispose() {
     if (!save) {
-      // StoredValues().fontSize = initFontSize.toInt();
-
       settingsRepository.saveSettings(fontSizeRecord..intValue = dbFontSize);
     }
-    _streamController.close();
+    tabController?.dispose();
     super.dispose();
   }
 
-  Widget itemCountContainer(int itemCount) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 5,
+  void _cancel() {
+    settingsRepository.saveSettings(fontSizeRecord..intValue = dbFontSize);
+    save = true;
+    Navigator.of(context).pop();
+  }
+
+  void _save() {
+    settingsRepository.saveSettings(fontSizeRecord..intValue = curFontSize);
+    save = true;
+    Navigator.of(context).pop();
+  }
+
+  Widget itemCountContainer(BuildContext context, int itemCount) {
+    final scheme = Theme.of(context).colorScheme;
+    final isEmpty = itemCount == 0;
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: isEmpty
+            ? scheme.surfaceContainerHighest
+            : scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        itemCount.toString(),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color:
+              isEmpty ? scheme.onSurfaceVariant : scheme.onSecondaryContainer,
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.all(Radius.circular(3)),
-          ),
-          height: 20,
-          child: Center(
-            child: Text(
-              " " + itemCount.toString() + " ",
-              style: TextStyle(color: Colors.black),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return BlocListener<TapEventBloc, TapEventArg>(
       listenWhen: (previous, current) {
         return current.className.isNotEmpty;
@@ -121,103 +124,116 @@ class _SetFontSizeState extends State<SetFontSize>
       },
       child: MediaQuery(
         data: scaledMediaQueryData(context),
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text("DummyClass"),
-            bottom: TabBar(
-              indicatorColor:
-                  settingsRepository.getIsDarkMode().boolValue == true
-                      ? Theme.of(context).colorScheme.secondary
-                      : Colors.white,
-              controller: tabController,
-              isScrollable: true,
-              tabs: _tabs.map((f) {
-                return Tab(
-                  child: Row(
-                    children: [
-                      Text(f.title!),
-                      f.showCnt ? itemCountContainer(f.itemCount!) : SizedBox()
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          bottomSheet: BottomAppBar(
-            height: bottomHeight,
-            child: MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(1.0)),
-              child: Container(
-                child: Column(children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        "A",
+        child: Builder(
+          builder: (context) {
+            return Scaffold(
+              appBar: AppBar(
+                title: const Text('Text size'),
+                bottom: TabBar(
+                  indicatorColor: scheme.primary,
+                  labelColor: scheme.primary,
+                  unselectedLabelColor: scheme.onSurfaceVariant,
+                  dividerColor: scheme.outlineVariant,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  controller: tabController,
+                  isScrollable: true,
+                  tabs: _tabs.map((f) {
+                    return Tab(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(f.title!),
+                          if (f.showCnt)
+                            itemCountContainer(context, f.itemCount ?? 0),
+                        ],
                       ),
-                      Container(
-                        width: MediaQuery.of(context).size.width * 0.8,
-                        child: Slider(
-                          value: curFontSize.toDouble(),
-                          min: 0,
-                          max: 4,
-                          divisions: 4,
-                          onChanged: (v) {
-                            setState(() {
-                              // StoredValues().fontSize = v.toInt();
-                              curFontSize = v.toInt();
-                              settingsRepository.saveSettings(
-                                  fontSizeRecord..intValue = curFontSize);
-                            });
-                          },
-                        ),
-                      ),
-                      Text(
-                        "A",
-                        style: TextStyle(fontSize: 30),
-                      )
-                    ],
-                  ),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    MaterialButton(
-                      child: Text("Save"),
-                      onPressed: () {
-                        save = true;
-                        settingsRepository.saveSettings(
-                            fontSizeRecord..intValue = curFontSize);
-                        Navigator.of(context).pop();
-                      },
-                      color: Colors.blue,
-                    ),
-                  ])
-                ]),
+                    );
+                  }).toList(),
+                ),
               ),
-            ),
-          ),
-          body: Padding(
-            padding: EdgeInsets.only(bottom: bottomHeight),
-            child: TabBarView(
-              controller: tabController,
-              children: _tabs.map((c) {
-                return c.child!;
-              }).toList(),
-            ),
-          ),
+              bottomNavigationBar: Material(
+                color: scheme.surfaceContainerLow,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            const Text('A'),
+                            Expanded(
+                              child: Slider(
+                                value: curFontSize.toDouble(),
+                                min: 0,
+                                max: 4,
+                                divisions: 4,
+                                label: '${curFontSize + 1}',
+                                semanticFormatterCallback: (value) =>
+                                    'Text size ${value.toInt() + 1} of 5',
+                                onChanged: (v) {
+                                  setState(() {
+                                    curFontSize = v.toInt();
+                                    settingsRepository.saveSettings(
+                                      fontSizeRecord..intValue = curFontSize,
+                                    );
+                                  });
+                                },
+                              ),
+                            ),
+                            const Text(
+                              'A',
+                              style: TextStyle(fontSize: 24),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _cancel,
+                                child: const Text('Cancel'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: _save,
+                                child: const Text('Save'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              body: TabBarView(
+                controller: tabController,
+                children: _tabs.map((c) {
+                  return c.child!;
+                }).toList(),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 }
 
-ClassContent dummyClass = new ClassContent(id: -1)
-  ..name = "DummyClass"
-  ..inherits = "ParentClass"
-  ..inheritChain = "[Node] >> [Node2D] >> [Spatial] >> [Control]"
-  ..briefDescription =
-      "Properties of this class in the rest tabs are from Node."
-  ..version = "x.x"
-  ..description = """
+ClassContent _buildPreviewClass(ClassContent node) {
+  return ClassContent(id: -1)
+    ..name = 'DummyClass'
+    ..inherits = 'ParentClass'
+    ..inheritChain = '[Object] >> [Node] >> [CanvasItem]'
+    ..briefDescription =
+        'Properties of this class in the rest tabs are from Node.'
+    ..version = 'x.x'
+    ..description = '''
 This is [b]bold Text.[/b]
 This is [i]italic Text.[/i]
 This is [code]inline code text.[/code]
@@ -247,7 +263,7 @@ Next is color text
 [color=silver]silver[/color]
 [color=teal]teal[/color]
 [color=white]white[/color]
-[color=yellow]yellow[/color] 
+[color=yellow]yellow[/color]
 [codeblock]
 # code are from Button class
 func _ready():
@@ -259,4 +275,11 @@ func _ready():
 func _button_pressed():
     print("Hello world!")
 [/codeblock]
-""";
+'''
+    ..constants = node.constants
+    ..members = node.members
+    ..methods = node.methods
+    ..signals = node.signals
+    ..themeItems = node.themeItems
+    ..annotations = node.annotations;
+}
