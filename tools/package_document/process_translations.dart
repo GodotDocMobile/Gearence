@@ -13,7 +13,8 @@ String fixJsonEscaping(String text) {
       .replaceAll('\\"', '"');
 }
 
-List<String> processTranslations(String godotPath, Isar isar) {
+List<String> processTranslations(String godotPath, Isar isar,
+    {bool verbose = false}) {
   final languages = <String>[];
   final translationFolderPath = join(godotPath, 'doc/translations');
   final translationDir = Directory(translationFolderPath);
@@ -39,7 +40,7 @@ List<String> processTranslations(String godotPath, Isar isar) {
     final locale = basenameWithoutExtension(file.path);
     languages.add(locale);
 
-    print("Parsing $locale...");
+    if (verbose) print("Parsing $locale...");
     final Map<String, String> newTranslations = parsePoFile(file.path);
 
     // Process in RAM.
@@ -67,7 +68,9 @@ List<String> processTranslations(String godotPath, Isar isar) {
   }
 
   // One write for all locales instead of rewriting the full cache per file.
-  print("Writing ${languages.length} locales to Isar...");
+  if (verbose) {
+    print("Writing ${languages.length} locales to Isar...");
+  }
   isar.write((isar) {
     isar.translations.putAll(cache.values.toList());
   });

@@ -6,7 +6,8 @@ import 'package:path/path.dart';
 import 'package:svgo/svgo.dart';
 import 'package:xml/xml.dart';
 
-void processSingleClassFile(String godotPath, Isar isar) {
+void processSingleClassFile(String godotPath, Isar isar,
+    {bool verbose = false}) {
   final xmlFilePath = join(godotPath, 'doc/base/classes.xml');
   final xmlFile = new File(xmlFilePath);
   final xmlParsed = XmlDocument.parse(xmlFile.readAsStringSync());
@@ -15,7 +16,7 @@ void processSingleClassFile(String godotPath, Isar isar) {
   for (final node in xmlParsed.rootElement.childElements) {
     var classContent = parseXML(node, isar);
     // processSearchableItem(classContent, isar);
-    copySvg(svgPath, classContent, isar);
+    copySvg(svgPath, classContent, isar, verbose: verbose);
     classContents.add(classContent);
   }
 
@@ -26,34 +27,39 @@ void processSingleClassFile(String godotPath, Isar isar) {
   });
 }
 
-void processMultipleClassFiles(String godotPath, Isar isar) {
+void processMultipleClassFiles(String godotPath, Isar isar,
+    {bool verbose = false}) {
   final xmlsFolder = join(godotPath, 'doc/classes');
   final dir = Directory(xmlsFolder);
   List<ClassContent> classContents = [];
 
   final svgPath = join(godotPath, "editor", "icons");
 
-  print("Procerssing standard docs");
+  if (verbose) print("Processing standard docs");
   for (final entity in dir.listSync(recursive: true)) {
     if (entity is File && extension(entity.path) == '.xml') {
-      print("Processing ${relative(entity.path, from: godotPath)}");
+      if (verbose) {
+        print("Processing ${relative(entity.path, from: godotPath)}");
+      }
       final xmlParsed = XmlDocument.parse(entity.readAsStringSync());
 
       var classContent = parseXML(xmlParsed.rootElement, isar);
       // processSearchableItem(classContent, isar);
-      copySvg(svgPath, classContent, isar);
+      copySvg(svgPath, classContent, isar, verbose: verbose);
       classContents.add(classContent);
     }
   }
 
-  print("Processing module docs");
+  if (verbose) print("Processing module docs");
   final modulesFolder = join(godotPath, 'modules');
   final moduleDir = Directory(modulesFolder);
   for (final entity in moduleDir.listSync(recursive: true)) {
     if (entity is File &&
         extension(entity.path) == '.xml' &&
         entity.path.contains('/doc_classes/')) {
-      print("Processing ${relative(entity.path, from: godotPath)}");
+      if (verbose) {
+        print("Processing ${relative(entity.path, from: godotPath)}");
+      }
       final xmlParsed = XmlDocument.parse(entity.readAsStringSync());
 
       var classContent = parseXML(xmlParsed.rootElement, isar);
@@ -296,9 +302,10 @@ ClassContent parseXML(XmlElement node, Isar isar) {
   return rtn;
 }
 
-void copySvg(String svgSourceFolder, ClassContent classContent, Isar isar) {
+void copySvg(String svgSourceFolder, ClassContent classContent, Isar isar,
+    {bool verbose = false}) {
   final className = classContent.name!;
-  final svgFileName = findSvgFile(svgSourceFolder, className);
+  final svgFileName = findSvgFile(svgSourceFolder, className, verbose: verbose);
   if (svgFileName != null && svgFileName.isNotEmpty) {
     classContent.svgFileName = svgFileName;
     final svgFile = File(join(svgSourceFolder, svgFileName));
@@ -313,11 +320,12 @@ void copySvg(String svgSourceFolder, ClassContent classContent, Isar isar) {
           fileName: basename(svgFileName),
           content: svgContent));
     });
-    print("SVG file $svgFileName copied");
+    if (verbose) print("SVG file $svgFileName copied");
   }
 }
 
-String? findSvgFile(String svgSourceFolder, String className) {
+String? findSvgFile(String svgSourceFolder, String className,
+    {bool verbose = false}) {
   // 1. Initial cleanup
   String cleanName = className.replaceAll(".xml", "");
   StringBuffer svgNameBuffer = StringBuffer();
@@ -369,7 +377,7 @@ String? findSvgFile(String svgSourceFolder, String className) {
       svgFilePath = join(svgSourceFolder, svgFile);
 
       if (!File(svgFilePath).existsSync()) {
-        print("svg $svgFile not found");
+        if (verbose) print("svg $svgFile not found");
         return null;
       }
     }

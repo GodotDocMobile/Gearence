@@ -26,7 +26,11 @@ void main(List<String> arguments) async {
     ..addFlag('dist',
         abbr: 'd',
         negatable: false,
-        help: 'Generate dist.json for file list and checksum');
+        help: 'Generate dist.json for file list and checksum')
+    ..addFlag('verbose',
+        abbr: 'v',
+        negatable: false,
+        help: 'Print detailed per-class and per-locale progress');
 
   ArgResults argParseResult = parser.parse(arguments);
 
@@ -69,6 +73,7 @@ void main(List<String> arguments) async {
   }
 
   bool skipPull = argParseResult['skip_pull'];
+  final bool verbose = argParseResult['verbose'] as bool;
 
   // Fetch once before iterating instead of once per version.
   if (!skipPull) {
@@ -79,12 +84,16 @@ void main(List<String> arguments) async {
     }
   }
 
-  for (String version in godotVersions) {
+  final totalVersions = godotVersions.length;
+  for (var versionIndex = 0; versionIndex < totalVersions; versionIndex++) {
+    final version = godotVersions[versionIndex];
     try {
       // 1. Use the maintenance branch for this version (e.g., '4.6').
       String target = version;
 
-      print("Switching to: $target");
+      print(
+          '[$versionIndex/${totalVersions - 1}] Godot $version: processing...');
+      if (verbose) print("Switching to: $target");
 
       // 2. Reset the local branch to the freshly fetched remote branch when
       // available, avoiding a network pull for every version.
@@ -104,7 +113,8 @@ void main(List<String> arguments) async {
       }
 
       // 3. Process as usual
-      await processGodotVersion(godotPath, outputPath, version);
+      await processGodotVersion(godotPath, outputPath, version,
+          verbose: verbose);
     } catch (e) {
       print("Error processing version $version: $e");
     }
@@ -151,7 +161,7 @@ void main(List<String> arguments) async {
         "url": "$downloadBaseFolder/$fileName"
       };
 
-      print("Added $version to manifest: $hash");
+      if (verbose) print("Added $version to manifest: $hash");
     } else {
       print("Warning: $filePath not found, skipping manifest entry.");
     }
@@ -229,7 +239,8 @@ Future<void> _initializeIsar() async {
 }
 
 Future<void> processGodotVersion(
-    String godotPath, String outPath, String version) async {
+    String godotPath, String outPath, String version,
+    {bool verbose = false}) async {
   // 1. Initialize Isar for THIS version
   final tempDBName = 'godot_temp';
   final dbName = "godot_$version".replaceAll('.', '_');
@@ -252,25 +263,30 @@ Future<void> processGodotVersion(
     isar.translations.clear();
   });
 
+  final stopwatch = Stopwatch()..start();
   final double v = double.parse(version);
   if (v < 3) {
     // single file
-    processSingleClassFile(godotPath, isar);
+    processSingleClassFile(godotPath, isar, verbose: verbose);
   } else {
     // multiple file
-    processMultipleClassFiles(godotPath, isar);
+    processMultipleClassFiles(godotPath, isar, verbose: verbose);
   }
 
   if (v >= 3.4) {
-    print("Processing translations");
-    configConten.branchTranslations
-        .addAll({version: processTranslations(godotPath, isar)});
+    if (verbose) print("Processing translations");
+    configConten.branchTranslations.addAll(
+        {version: processTranslations(godotPath, isar, verbose: verbose)});
   } else {
     configConten.branchTranslations.addAll({version: []});
   }
 
+  final classCount = isar.classContents.count();
+  final iconCount = isar.godotIcons.count();
+  final translationCount = isar.translations.count();
+  final localeCount = configConten.branchTranslations[version]?.length ?? 0;
+
   await isar.close();
-  print("Saved $tempDBName.isar");
 
   // // Clean up the lock file so it doesn't get zipped
   // final lockFile = File(join(outPath, '$tempDBName.isar.lock'));
@@ -295,4 +311,11 @@ Future<void> processGodotVersion(
   }
   isarForCompaction.copyToFile(dbFilePath);
   await isarForCompaction.close();
+
+  stopwatch.stop();
+  final sizeMiB = File(dbFilePath).lengthSync() / (1024 * 1024);
+  print('  Godot $version: $classCount classes, $iconCount icons, '
+      '$translationCount translations, $localeCount locales '
+      '-> $dbName.isar (${sizeMiB.toStringAsFixed(1)} MiB, '
+      '${(stopwatch.elapsedMilliseconds / 1000).toStringAsFixed(1)}s)');
 }

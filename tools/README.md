@@ -127,6 +127,7 @@ dart run package_document.dart \
 | `-o, --output <dir>` | Output directory (default: current directory) |
 | `--skip_pull` | Skip `git fetch --all --prune` before processing |
 | `-d, --dist` | Also generate `dist.json` with SHA-256 hashes, sizes, and URLs |
+| `-v, --verbose` | Print detailed per-class and per-locale progress (default output is a summary per version) |
 | `-h, --help` | Show usage |
 
 ### What it does
@@ -146,6 +147,10 @@ For each version in `godotVersions`:
    - Builds inheritance chains and node category tags.
 4. Writes the temporary database `godot_temp.isar`, compacts it, and saves the
    final file as `godot_<major>_<minor>.isar`.
+
+By default it prints a concise summary per version (classes, icons,
+translations, locales, file size, elapsed time). Pass `--verbose` to also print
+each XML file, SVG copy, and translation locale as it is processed.
 
 After all versions finish, it removes the temporary database and writes:
 
