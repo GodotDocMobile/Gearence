@@ -21,18 +21,17 @@ class LinkText extends StatelessWidget {
   Widget build(BuildContext context) {
     final Isar docIsar = GetIt.I(instanceName: MetadataKeys.docsIsarKey);
     final isClass = docIsar.classContents.where().nameEqualTo(text).count() > 0;
+    final scheme = Theme.of(context).colorScheme;
+    final textStyle = monoOptionalStyle(
+      context,
+      baseStyle: TextStyle(
+        fontSize: 14,
+        color: isClass ? scheme.primary : scheme.onSurface,
+      ),
+    );
     return isClass
         ? InkWell(
-            child: Text(
-              text,
-              style: monoOptionalStyle(
-                context,
-                baseStyle: TextStyle(
-                  fontSize: 15,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
+            child: Text(text, style: textStyle),
             onTap: () {
               blocs.tapEventBloc.add(
                 TapEventArg(
@@ -41,21 +40,8 @@ class LinkText extends StatelessWidget {
                   fieldName: '',
                 ),
               );
-              // onLinkTap(
-              //   TapEventArg(
-              //     className: text,
-              //     linkType: LinkType.Class,
-              //     fieldName: '',
-              //   ),
-              // );
             },
           )
-        : Text(
-            text,
-            style: TextStyle(
-              fontSize: 15,
-            ),
-          );
-    // return Container();
+        : Text(text, style: textStyle);
   }
 }

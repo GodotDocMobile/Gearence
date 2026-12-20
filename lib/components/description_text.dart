@@ -20,35 +20,62 @@ enum DescriptionUsedBy {
   Normal
 }
 
-class DescriptionText extends StatelessWidget {
+class DescriptionText extends StatefulWidget {
   final String className;
   final String content;
   final DescriptionUsedBy descriptionUsedBy;
 
-  DescriptionText(
-      {Key? key,
-      required this.className,
-      required this.content,
-      this.descriptionUsedBy = DescriptionUsedBy.Normal})
-      : super(key: key);
+  DescriptionText({
+    Key? key,
+    required this.className,
+    required this.content,
+    this.descriptionUsedBy = DescriptionUsedBy.Normal,
+  }) : super(key: key);
 
-  List<InlineSpan> bbob_render(
+  @override
+  State<DescriptionText> createState() => _DescriptionTextState();
+}
+
+class _DescriptionTextState extends State<DescriptionText> {
+  late List<bbob.Node> _parsed;
+
+  @override
+  void initState() {
+    super.initState();
+    _parse();
+  }
+
+  @override
+  void didUpdateWidget(covariant DescriptionText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.content != widget.content) {
+      _parse();
+    }
+  }
+
+  void _parse() {
+    _parsed = bbob.parse(widget.content, openTag: '[', closeTag: ']');
+  }
+
+  (List<InlineSpan>, String) _render(
       BuildContext context, String hintText, List<bbob.Node> parsed) {
-    final Isar docIsar = GetIt.I(instanceName: MetadataKeys.docsIsarKey);
-    List<InlineSpan> rtn = [];
-
+    final docIsar = GetIt.I<Isar>(instanceName: MetadataKeys.docsIsarKey);
+    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseBody = scaledTextStyle(context);
+    final List<InlineSpan> rtn = [];
+
     parsed.forEach((element) {
       if (element.runtimeType == bbob.Text) {
         if (element.textContent == '\n') {
-          rtn.add(TextSpan(text: '\n\n'));
+          rtn.add(const TextSpan(text: '\n\n'));
         } else {
           rtn.add(TextSpan(text: element.textContent));
         }
       } else {
-        var e = element as bbob.Element;
-        var tag = e.tag.split(' ').first;
-        var name = e.tag.split(' ').last;
+        final e = element as bbob.Element;
+        final tag = e.tag.split(' ').first;
+        final name = e.tag.split(' ').last;
         switch (tag) {
           case 'method':
           case 'member':
@@ -56,28 +83,30 @@ class DescriptionText extends StatelessWidget {
           case 'enum':
           case 'annotation':
           case 'constant':
-            // print(name);
             hintText = "$hintText $name";
             rtn.add(WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
               child: Semantics(
                 label: name,
                 child: InkWell(
                   child: Text(
                     name + (tag == 'method' ? '()' : ''),
-                    style: monoOptionalStyle(context,
-                        baseStyle: scaledTextStyle(context).copyWith(
-                            color: Theme.of(context).colorScheme.primary)),
+                    style: monoOptionalStyle(
+                      context,
+                      baseStyle: baseBody.copyWith(
+                          fontSize: 12, color: scheme.primary),
+                    ),
                   ),
                   onTap: () {
-                    TapEventArg args = TapEventArg(
-                        propertyType: linkTypeFromString(tag),
-                        className: name.contains('.')
-                            ? name.split('.').first
-                            : className,
-                        fieldName:
-                            name.contains('.') ? name.split('.').last : name);
-                    print(args);
-                    // this.onLinkTap(args);
+                    final args = TapEventArg(
+                      propertyType: linkTypeFromString(tag),
+                      className: name.contains('.')
+                          ? name.split('.').first
+                          : widget.className,
+                      fieldName:
+                          name.contains('.') ? name.split('.').last : name,
+                    );
                     blocs.tapEventBloc.add(args);
                   },
                 ),
@@ -86,66 +115,83 @@ class DescriptionText extends StatelessWidget {
             break;
           case 'b':
             rtn.add(TextSpan(
-                text: e.textContent,
-                style: scaledTextStyle(context)
-                    .copyWith(fontWeight: FontWeight.bold)));
+              text: e.textContent,
+              style: baseBody.copyWith(fontWeight: FontWeight.bold),
+            ));
             break;
           case 'i':
             rtn.add(TextSpan(
-                text: e.textContent,
-                style: scaledTextStyle(context)
-                    .copyWith(fontStyle: FontStyle.italic)));
+              text: e.textContent,
+              style: baseBody.copyWith(fontStyle: FontStyle.italic),
+            ));
             break;
           case 'center':
             rtn.add(TextSpan(text: e.textContent));
             break;
           case 'br':
-            rtn.add(TextSpan(text: '\n'));
+            rtn.add(const TextSpan(text: '\n'));
             break;
           case 'u':
-            rtn.add(
-              TextSpan(
-                  text: e.textContent,
-                  style: scaledTextStyle(context)
-                      .copyWith(decoration: TextDecoration.underline)),
-            );
+            rtn.add(TextSpan(
+              text: e.textContent,
+              style: baseBody.copyWith(decoration: TextDecoration.underline),
+            ));
             break;
           case 's':
-            rtn.add(
-              TextSpan(
-                  text: e.textContent,
-                  style: scaledTextStyle(context)
-                      .copyWith(decoration: TextDecoration.lineThrough)),
-            );
+            rtn.add(TextSpan(
+              text: e.textContent,
+              style: baseBody.copyWith(decoration: TextDecoration.lineThrough),
+            ));
             break;
           case 'url':
-            if (e.attributes.length > 0) {
-              rtn.add(TextSpan(text: e.attributes.keys.first));
+            if (e.attributes.isNotEmpty) {
+              rtn.add(TextSpan(text: e.textContent));
             } else {
               rtn.add(TextSpan(text: e.textContent));
             }
             break;
           case 'param':
             rtn.add(WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
               child: Container(
-                color: isDark ? Colors.grey[600] : Colors.grey[300],
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(4),
+                ),
                 child: Text(
                   name,
-                  style: monoOptionalStyle(context),
+                  style: monoOptionalStyle(
+                    context,
+                    baseStyle: baseBody.copyWith(
+                      fontSize: 12,
+                      height: 1.2,
+                    ),
+                  ),
                 ),
               ),
             ));
             break;
           case 'code':
             rtn.add(WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
               child: Container(
-                padding: EdgeInsets.all(1),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.grey[600] : Colors.grey[300],
-                  border: Border.all(color: Colors.black),
-                  borderRadius: BorderRadius.all(Radius.circular(5.0)),
+                  color: scheme.surfaceContainerHighest,
+                  border: Border.all(color: scheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text(e.textContent),
+                child: Text(
+                  e.textContent,
+                  style: monoTextStyle(
+                    context,
+                    baseStyle: baseBody.copyWith(
+                      fontSize: 12,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
               ),
             ));
             break;
@@ -165,12 +211,24 @@ class DescriptionText extends StatelessWidget {
             break;
           case 'kbd':
             rtn.add(WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
               child: Container(
-                padding: EdgeInsets.only(left: 2, right: 2),
-                color: Colors.blueGrey,
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  border: Border.all(color: scheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(4),
+                ),
                 child: Text(
                   e.textContent,
-                  style: monoOptionalStyle(context),
+                  style: monoTextStyle(
+                    context,
+                    baseStyle: baseBody.copyWith(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
                 ),
               ),
             ));
@@ -231,28 +289,40 @@ class DescriptionText extends StatelessWidget {
                 color = Color.fromARGB(1, 0, 0, 0);
                 break;
             }
+            if (isDark && color == const Color(0xFF000000)) {
+              color = const Color(0xFFFFFFFF);
+            } else if (!isDark && color == const Color(0xFFFFFFFF)) {
+              color = const Color(0xFF000000);
+            }
             rtn.add(TextSpan(
-                text: e.textContent,
-                style: scaledTextStyle(context).copyWith(color: color)));
+              text: e.textContent,
+              style: baseBody.copyWith(color: color),
+            ));
             break;
           default:
             if (docIsar.classContents.where().nameEqualTo(e.tag).count() > 0) {
               hintText = "$hintText ${getSpacedClassName(e.tag)}";
               rtn.add(WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
                 child: Semantics(
                   label: "class ${getSpacedClassName(e.tag)}",
                   child: InkWell(
                     child: ExcludeSemantics(
                       child: Text(
                         e.tag,
-                        style: monoOptionalStyle(context,
-                            baseStyle: scaledTextStyle(context).copyWith(
-                                fontFeatures: [FontFeature.tabularFigures()],
-                                color: Theme.of(context).colorScheme.primary)),
+                        style: monoOptionalStyle(
+                          context,
+                          baseStyle: baseBody.copyWith(
+                            fontSize: 12,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: scheme.primary,
+                          ),
+                        ),
                       ),
                     ),
                     onTap: () {
-                      TapEventArg args = TapEventArg(
+                      final args = TapEventArg(
                         propertyType: PropertyType.Class,
                         className: tag,
                         fieldName: '',
@@ -263,28 +333,17 @@ class DescriptionText extends StatelessWidget {
                 ),
               ));
             }
-            // else if (tag.startsWith('annotation')) {
-            //   rtn.add(TextSpan(
-            //     text: name,
-            //     style: scaledTextStyle(context).copyWith(color: Theme.of(context).colorScheme.primary),
-            //   ));
-            // }
-            else {
-              print(e);
-            }
             break;
         }
       }
     });
-    return rtn;
+    return (rtn, hintText);
   }
 
   @override
   Widget build(BuildContext context) {
-    var ast = bbob.parse(content, openTag: '[', closeTag: ']');
-
     String hintText = '';
-    switch (descriptionUsedBy) {
+    switch (widget.descriptionUsedBy) {
       case DescriptionUsedBy.Inherits:
         hintText = "inherit chain: $hintText";
         break;
@@ -300,17 +359,19 @@ class DescriptionText extends StatelessWidget {
       case DescriptionUsedBy.Normal:
         break;
     }
-    var rendered = bbob_render(context, hintText, ast);
-    return MediaQuery(
-      data: scaledMediaQueryData(context),
-      child: Semantics(
-        label: hintText,
-        child: RichText(
-          text: TextSpan(
-            style: scaledTextStyle(context),
-            children: rendered,
-          ),
+
+    final result = _render(context, hintText, _parsed);
+    final rendered = result.$1;
+    hintText = result.$2;
+
+    return Semantics(
+      label: hintText,
+      child: Text.rich(
+        TextSpan(
+          style: scaledTextStyle(context),
+          children: rendered,
         ),
+        textScaler: MediaQuery.textScalerOf(context),
       ),
     );
   }

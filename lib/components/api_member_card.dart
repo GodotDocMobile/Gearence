@@ -12,7 +12,7 @@ TextStyle apiCodeStyle(
     fontWeight: fontWeight,
     color: color ?? Theme.of(context).colorScheme.onSurface,
   );
-  return monoOptionalStyle(context, baseStyle: fallback) ?? fallback;
+  return monoOptionalStyle(context, baseStyle: fallback);
 }
 
 class ApiSectionLabel extends StatelessWidget {

@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:godotclassreference/isar/manager/settings_repository.dart';
+import 'package:godotclassreference/theme/app_settings_scope.dart';
 
 const Color godotSeedColor = Color(0xFF478CBF);
+
+const String kMonoFontFamily = 'JetbrainsMono';
+const List<String> kMonoFontFallback = ['monospace'];
 
 final ColorScheme _lightColorScheme = ColorScheme.fromSeed(
   seedColor: godotSeedColor,
@@ -84,21 +88,34 @@ ThemeData _buildTheme(ColorScheme scheme, Brightness brightness) {
 final ThemeData lightTheme = _buildTheme(_lightColorScheme, Brightness.light);
 final ThemeData darkTheme = _buildTheme(_darkColorScheme, Brightness.dark);
 
-const TEXT_SCALE_FACTOR = 0.1;
-const TEXT_STYLE_FACTOR = 2.5;
+// Unified app text-size scale: 0..4 slider maps to 1.0x..1.6x.
+const double TEXT_SCALE_FACTOR = 0.15;
 
-TextStyle scaledTextStyle(BuildContext context) {
-  final fontSizeRecord = GetIt.I<SettingsRepository>().getFontSize();
-  return DefaultTextStyle.of(context)
-      .style
-      .copyWith(fontSize: 14 + fontSizeRecord.intValue! * TEXT_STYLE_FACTOR);
+int _fontSizeSetting(BuildContext context) {
+  final scope = AppSettingsScope.maybeOf(context);
+  if (scope != null) return scope.fontSize;
+  return GetIt.I<SettingsRepository>().getFontSize().intValue ?? 0;
 }
 
+bool _monospaceSetting(BuildContext context) {
+  final scope = AppSettingsScope.maybeOf(context);
+  if (scope != null) return scope.monospace;
+  return GetIt.I<SettingsRepository>().getMonospace().boolValue ?? false;
+}
+
+/// Base body style (unscaled). Scaling is applied once by [MediaQuery].
+TextStyle scaledTextStyle(BuildContext context) {
+  return DefaultTextStyle.of(context).style.copyWith(fontSize: 14);
+}
+
+/// Applies the app font-size setting on top of the platform text scale once.
 MediaQueryData scaledMediaQueryData(BuildContext context) {
-  final fontSizeRecord = GetIt.I<SettingsRepository>().getFontSize();
-  return MediaQuery.of(context).copyWith(
-      textScaler:
-          TextScaler.linear(1 + fontSizeRecord.intValue! * TEXT_SCALE_FACTOR));
+  final media = MediaQuery.of(context);
+  final appScale = 1 + _fontSizeSetting(context) * TEXT_SCALE_FACTOR;
+  final systemScale = media.textScaler.scale(1.0);
+  return media.copyWith(
+    textScaler: TextScaler.linear(systemScale * appScale),
+  );
 }
 
 TextStyle nonScaleTextStyle(BuildContext context) {
@@ -106,16 +123,34 @@ TextStyle nonScaleTextStyle(BuildContext context) {
 }
 
 MediaQueryData nonScaledMediaQueryData(BuildContext context) {
-  return MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1));
+  return MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling);
 }
 
-TextStyle? monoOptionalStyle(BuildContext context, {TextStyle? baseStyle}) {
-  final fontSizeRecord = GetIt.I<SettingsRepository>().getMonospace();
-  if (fontSizeRecord.boolValue == true) {
-    if (baseStyle != null) {
-      return baseStyle.copyWith(fontFamily: 'JetbrainsMono');
-    }
-    return TextStyle(fontFamily: 'JetbrainsMono');
+/// Forces the bundled monospace font while preserving the supplied base style.
+TextStyle monoTextStyle(BuildContext context, {TextStyle? baseStyle}) {
+  final base = baseStyle ?? DefaultTextStyle.of(context).style;
+  return base.copyWith(
+    fontFamily: kMonoFontFamily,
+    fontFamilyFallback: kMonoFontFallback,
+  );
+}
+
+/// Uses the monospace font only when the user enabled the setting.
+TextStyle monoOptionalStyle(BuildContext context, {TextStyle? baseStyle}) {
+  final base = baseStyle ?? DefaultTextStyle.of(context).style;
+  if (_monospaceSetting(context)) {
+    return monoTextStyle(context, baseStyle: base);
   }
-  return baseStyle ?? null;
+  return base;
+}
+
+/// HighlightView uses a raw RichText (no MediaQuery scaling), so bake the
+/// current effective text scale into the code-block base style.
+TextStyle scaledCodeBlockTextStyle(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(1.0);
+  return TextStyle(
+    fontSize: 14 * scale,
+    fontFamily: kMonoFontFamily,
+    fontFamilyFallback: kMonoFontFallback,
+  );
 }

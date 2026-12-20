@@ -13,6 +13,7 @@ import 'package:godotclassreference/isar/services/isar_open.dart';
 import 'package:godotclassreference/isar/schema/user_setting.dart';
 import 'package:godotclassreference/models/config_content.dart';
 import 'package:godotclassreference/screens/doc_seed.dart';
+import 'package:godotclassreference/theme/app_settings_scope.dart';
 import 'package:godotclassreference/theme/themes.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -105,6 +106,8 @@ class _GCRAppState extends State<GCRApp> {
           final isDarkRecord = repo.getIsDarkMode();
           final translation = repo.getTranslation();
           final version = repo.getGodotVersion();
+          final fontSizeRecord = repo.getFontSize();
+          final monospaceRecord = repo.getMonospace();
 
           final hasTranslation =
               (double.tryParse(version.stringValue!) ?? 0.0) >= 3.4;
@@ -130,25 +133,29 @@ class _GCRAppState extends State<GCRApp> {
             supportedLocales.addAll(godotLocales);
           }
 
-          return MaterialApp(
-            locale: appLocale,
-            supportedLocales: supportedLocales,
-            localizationsDelegates: hasTranslation
-                ? [
-                    GearenceLocalizationsDelegate(),
-                    GlobalMaterialLocalizations.delegate,
-                    GlobalCupertinoLocalizations.delegate,
-                    GlobalWidgetsLocalizations.delegate,
-                  ]
-                : null,
-            //hide debug banner
-            debugShowCheckedModeBanner: false,
-            theme: lightTheme,
-            darkTheme: darkTheme,
-            themeMode: isDarkRecord.boolValue == true
-                ? ThemeMode.dark
-                : ThemeMode.light,
-            home: DocSeed(),
+          return AppSettingsScope(
+            fontSize: fontSizeRecord.intValue ?? 0,
+            monospace: monospaceRecord.boolValue ?? false,
+            child: MaterialApp(
+              locale: appLocale,
+              supportedLocales: supportedLocales,
+              localizationsDelegates: hasTranslation
+                  ? [
+                      GearenceLocalizationsDelegate(),
+                      GlobalMaterialLocalizations.delegate,
+                      GlobalCupertinoLocalizations.delegate,
+                      GlobalWidgetsLocalizations.delegate,
+                    ]
+                  : null,
+              //hide debug banner
+              debugShowCheckedModeBanner: false,
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: isDarkRecord.boolValue == true
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              home: DocSeed(),
+            ),
           );
         });
   }

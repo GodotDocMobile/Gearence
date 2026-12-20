@@ -48,8 +48,7 @@ class _BBOBCodeTextMultiLangState extends State<BBOBCodeTextMultiLang> {
               child: HighlightView(
                 gdScriptCodeText,
                 language: 'gdscript',
-                textStyle: scaledTextStyle(context)
-                    .copyWith(fontFamily: 'JetbrainsMono'),
+                textStyle: scaledCodeBlockTextStyle(context),
                 theme: isDark ? atomOneDarkTheme : arduinoLightTheme,
                 padding: EdgeInsets.all(10),
               ),
@@ -65,8 +64,7 @@ class _BBOBCodeTextMultiLangState extends State<BBOBCodeTextMultiLang> {
             child: HighlightView(
               cSharpScriptCOdeText,
               language: 'csharp',
-              textStyle: scaledTextStyle(context)
-                  .copyWith(fontFamily: 'JetbrainsMono'),
+              textStyle: scaledCodeBlockTextStyle(context),
               theme: isDark ? atomOneDarkTheme : arduinoLightTheme,
               padding: EdgeInsets.all(10),
             ),

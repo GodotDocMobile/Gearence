@@ -28,8 +28,7 @@ class BBOBCodeText extends StatelessWidget {
           child: HighlightView(
             bbobNode.textContent,
             language: 'gdscript',
-            textStyle:
-                scaledTextStyle(context).copyWith(fontFamily: 'JetbrainsMono'),
+            textStyle: scaledCodeBlockTextStyle(context),
             theme: isDark ? atomOneDarkTheme : arduinoLightTheme,
             padding: EdgeInsets.all(10),
           ),
