@@ -7,6 +7,7 @@ import 'package:godotclassreference/components/drawer.dart';
 import 'package:godotclassreference/components/node_tag.dart';
 import 'package:godotclassreference/components/svg_icon.dart';
 import 'package:godotclassreference/constants/keys.dart';
+import 'package:godotclassreference/helpers/language_names.dart';
 import 'package:godotclassreference/helpers/sematic_helpers.dart';
 import 'package:godotclassreference/isar/manager/class_repository.dart';
 import 'package:godotclassreference/isar/manager/settings_repository.dart';
@@ -347,7 +348,7 @@ class _ClassListState extends State<ClassList> {
             _hasActiveFilters
                 ? '${classes.length} of $totalClasses classes'
                 : '$totalClasses classes',
-            if (showTranslation) translation,
+            if (showTranslation) translationDisplayName(translation),
           ];
           final subtitle = subtitleParts.join(' · ');
           final titleStyle = _classTitleStyle(context);

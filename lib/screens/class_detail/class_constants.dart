@@ -8,6 +8,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
+import 'package:godotclassreference/components/transient_scrollbar.dart';
 
 class ClassConstants extends StatefulWidget {
   final ClassContent? clsContent;
@@ -97,14 +98,18 @@ class _ClassConstantsState extends State<ClassConstants>
           blocs.tapEventBloc.reached();
         }
       },
-      child: ScrollablePositionedList.builder(
-        itemCount: _onlyConstants.length,
-        itemScrollController: _scrollController,
+      child: PositionedTransientScrollbar(
         itemPositionsListener: _itemPositionsListener,
-        itemBuilder: (context, index) {
-          final c = _onlyConstants[index];
-          return _buildConstantTile(c);
-        },
+        itemCount: _onlyConstants.length,
+        child: ScrollablePositionedList.builder(
+          itemCount: _onlyConstants.length,
+          itemScrollController: _scrollController,
+          itemPositionsListener: _itemPositionsListener,
+          itemBuilder: (context, index) {
+            final c = _onlyConstants[index];
+            return _buildConstantTile(c);
+          },
+        ),
       ),
     );
   }

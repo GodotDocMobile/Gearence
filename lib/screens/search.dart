@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:godotclassreference/bloc/tap_event_arg.dart';
 import 'package:godotclassreference/components/api_member_card.dart';
+import 'package:godotclassreference/components/transient_scrollbar.dart';
 import 'package:godotclassreference/isar/manager/class_repository.dart';
 import 'package:godotclassreference/theme/themes.dart';
 
@@ -18,6 +19,7 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController controller = TextEditingController();
+  final ScrollController _resultsScrollController = ScrollController();
   Timer? _debounce;
 
   final _options = [
@@ -138,6 +140,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     controller.removeListener(_onControllerChanged);
     controller.dispose();
+    _resultsScrollController.dispose();
     super.dispose();
   }
 
@@ -433,17 +436,23 @@ class _SearchScreenState extends State<SearchScreen> {
                       ? _buildEmptyState(context, scheme)
                       : _searchResults.isEmpty
                           ? _buildNoResults(context, scheme)
-                          : ListView.separated(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              itemCount: _searchResults.length,
-                              separatorBuilder: (_, __) => Divider(
-                                height: 1,
-                                indent: 16,
-                                endIndent: 16,
-                                color: scheme.outlineVariant,
+                          : TransientScrollbar(
+                              controller: _resultsScrollController,
+                              child: ListView.separated(
+                                controller: _resultsScrollController,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 4),
+                                itemCount: _searchResults.length,
+                                separatorBuilder: (_, __) => Divider(
+                                  height: 1,
+                                  indent: 16,
+                                  endIndent: 16,
+                                  color: scheme.outlineVariant,
+                                ),
+                                itemBuilder: (context, index) =>
+                                    _buildSearchTile(
+                                        context, _searchResults[index]),
                               ),
-                              itemBuilder: (context, index) => _buildSearchTile(
-                                  context, _searchResults[index]),
                             ),
                 ),
               ],

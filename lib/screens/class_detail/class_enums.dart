@@ -8,6 +8,7 @@ import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
+import 'package:godotclassreference/components/transient_scrollbar.dart';
 
 // 1. Helper class to represent a flat row in the ListView
 enum EnumItemType { header, member }
@@ -209,18 +210,22 @@ class _ClassEnumsState extends State<ClassEnums>
           blocs.tapEventBloc.reached();
         }
       },
-      child: ScrollablePositionedList.builder(
-        itemCount: _displayItems.length,
-        itemScrollController: _scrollController,
+      child: PositionedTransientScrollbar(
         itemPositionsListener: _itemPositionsListener,
-        itemBuilder: (context, index) {
-          final item = _displayItems[index];
-          if (item.type == EnumItemType.header) {
-            return _buildHeader(item.enumName!);
-          } else {
-            return _buildMember(item.constant!);
-          }
-        },
+        itemCount: _displayItems.length,
+        child: ScrollablePositionedList.builder(
+          itemCount: _displayItems.length,
+          itemScrollController: _scrollController,
+          itemPositionsListener: _itemPositionsListener,
+          itemBuilder: (context, index) {
+            final item = _displayItems[index];
+            if (item.type == EnumItemType.header) {
+              return _buildHeader(item.enumName!);
+            } else {
+              return _buildMember(item.constant!);
+            }
+          },
+        ),
       ),
     );
   }

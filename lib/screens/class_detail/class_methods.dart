@@ -11,6 +11,7 @@ import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
+import 'package:godotclassreference/components/transient_scrollbar.dart';
 
 class ClassMethods extends StatefulWidget {
   final ClassContent? clsContent;
@@ -102,11 +103,15 @@ class _ClassMethodsState extends State<ClassMethods>
           blocs.tapEventBloc.reached();
         }
       },
-      child: ScrollablePositionedList.builder(
-        itemCount: _methods.length,
-        itemScrollController: _scrollController,
+      child: PositionedTransientScrollbar(
         itemPositionsListener: _itemPositionsListener,
-        itemBuilder: (context, index) => _buildMethodTile(_methods[index]),
+        itemCount: _methods.length,
+        child: ScrollablePositionedList.builder(
+          itemCount: _methods.length,
+          itemScrollController: _scrollController,
+          itemPositionsListener: _itemPositionsListener,
+          itemBuilder: (context, index) => _buildMethodTile(_methods[index]),
+        ),
       ),
     );
   }

@@ -10,6 +10,7 @@ import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:godotclassreference/components/transient_scrollbar.dart';
 
 class ClassAnnotations extends StatefulWidget {
   final ClassContent? clsContent;
@@ -98,12 +99,16 @@ class _ClassAnnotationsState extends State<ClassAnnotations>
           blocs.tapEventBloc.reached();
         }
       },
-      child: ScrollablePositionedList.builder(
-        itemCount: _annotations.length,
-        itemScrollController: _scrollController,
+      child: PositionedTransientScrollbar(
         itemPositionsListener: _itemPositionsListener,
-        itemBuilder: (context, index) =>
-            _buildAnnotationTile(_annotations[index]),
+        itemCount: _annotations.length,
+        child: ScrollablePositionedList.builder(
+          itemCount: _annotations.length,
+          itemScrollController: _scrollController,
+          itemPositionsListener: _itemPositionsListener,
+          itemBuilder: (context, index) =>
+              _buildAnnotationTile(_annotations[index]),
+        ),
       ),
     );
   }

@@ -10,6 +10,7 @@ import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
+import 'package:godotclassreference/components/transient_scrollbar.dart';
 
 class ClassMembers extends StatefulWidget {
   final ClassContent? clsContent;
@@ -108,11 +109,15 @@ class _ClassMembersState extends State<ClassMembers>
           blocs.tapEventBloc.reached();
         }
       },
-      child: ScrollablePositionedList.builder(
-        itemCount: _members.length,
-        itemScrollController: _scrollController,
+      child: PositionedTransientScrollbar(
         itemPositionsListener: _itemPositionsListener,
-        itemBuilder: (context, index) => _buildMemberTile(_members[index]),
+        itemCount: _members.length,
+        child: ScrollablePositionedList.builder(
+          itemCount: _members.length,
+          itemScrollController: _scrollController,
+          itemPositionsListener: _itemPositionsListener,
+          itemBuilder: (context, index) => _buildMemberTile(_members[index]),
+        ),
       ),
     );
   }
