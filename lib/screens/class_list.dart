@@ -353,9 +353,45 @@ class _ClassListState extends State<ClassList> {
           final subtitle = subtitleParts.join(' · ');
           final titleStyle = _classTitleStyle(context);
 
+          // AppBar clamps title scaling to 1.34; match that when measuring so
+          // the toolbar can grow if the subtitle needs to wrap.
+          final appBarTextScaler =
+              MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34);
+          final baseAppBarTitleStyle = Theme.of(context).textTheme.titleLarge ??
+              const TextStyle(fontSize: 22);
+          final appBarTitleStyle =
+              baseAppBarTitleStyle.copyWith(color: scheme.onSurface);
+          final appBarSubtitleStyle = baseAppBarTitleStyle.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontSize: 12,
+          );
+          final appBarTitleWidth =
+              math.max(80.0, MediaQuery.sizeOf(context).width - 172.0);
+          double measureAppBarTextHeight(String text, TextStyle style) {
+            final painter = TextPainter(
+              text: TextSpan(text: text, style: style),
+              textDirection: TextDirection.ltr,
+              textScaler: appBarTextScaler,
+            )..layout(maxWidth: appBarTitleWidth);
+            final height = painter.height;
+            painter.dispose();
+            return height;
+          }
+
+          final appBarToolbarHeight = math.max(
+            kToolbarHeight,
+            measureAppBarTextHeight(
+                  'Godot v$currentVersion',
+                  appBarTitleStyle,
+                ) +
+                measureAppBarTextHeight(subtitle, appBarSubtitleStyle) +
+                8.0,
+          );
+
           return Scaffold(
             drawer: GCRDrawer(),
             appBar: AppBar(
+              toolbarHeight: appBarToolbarHeight,
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -364,15 +400,13 @@ class _ClassListState extends State<ClassList> {
                     'Godot v$currentVersion',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: appBarTitleStyle,
                   ),
                   Text(
                     subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
+                    softWrap: true,
+                    overflow: TextOverflow.visible,
+                    style: appBarSubtitleStyle,
                   ),
                 ],
               ),
