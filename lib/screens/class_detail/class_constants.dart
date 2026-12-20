@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-import 'package:godotclassreference/theme/themes.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 
@@ -110,41 +110,37 @@ class _ClassConstantsState extends State<ClassConstants>
   }
 
   Widget _buildConstantTile(Constant c) {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Column(
+    final scheme = Theme.of(context).colorScheme;
+    final value = c.value?.toString() ?? '';
+    final description =
+        _translationCache[c.constantText] ?? c.constantText ?? '';
+
+    final descriptionWidget = description.trim().isEmpty
+        ? null
+        : DescriptionText(
+            className: widget.clsContent!.name!,
+            content: description,
+          );
+
+    return ApiMemberCard(
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
-            title: Text(
-              c.name ?? '',
-              style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 20)),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Text("value  "),
-                    Text(
-                      c.value.toString(),
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ],
-                ),
-                const Divider(indent: 50),
-                DescriptionText(
-                  className: widget.clsContent!.name!,
-                  // Use the cache! O(1) RAM lookup.
-                  content:
-                      _translationCache[c.constantText] ?? c.constantText ?? '',
-                ),
-              ],
-            ),
+          Expanded(
+            child:
+                Text(c.name ?? '', style: apiCodeStyle(context, fontSize: 18)),
           ),
-          const Divider()
+          if (value.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            ApiBadge(
+              value,
+              backgroundColor: scheme.secondaryContainer,
+              foregroundColor: scheme.onSecondaryContainer,
+            ),
+          ],
         ],
       ),
+      body: descriptionWidget,
     );
   }
 

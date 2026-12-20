@@ -1,101 +1,95 @@
 import 'package:flutter/material.dart';
+import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
-import 'package:godotclassreference/theme/themes.dart';
 
 class ArgumentTable extends StatelessWidget {
   final List<MethodArgument>? arguments;
+
   const ArgumentTable({Key? key, required this.arguments}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    if (arguments != null && arguments!.length == 0) {
-      return Container();
+    if (arguments == null || arguments!.isEmpty) {
+      return const SizedBox.shrink();
     }
 
-    bool containsDefault = false;
-    TextStyle headerStyle = TextStyle(fontWeight: FontWeight.bold);
+    final scheme = Theme.of(context).colorScheme;
+    final hasDefaults = arguments!.any(
+        (a) => a.defaultValue != null && a.defaultValue!.trim().isNotEmpty);
 
-    List<List<Widget>> tableCells = [
-      <Widget>[
-        Text("Type", style: headerStyle),
-        Text("Name", style: headerStyle),
-      ]
-    ];
-    arguments!.forEach((element) {
-      var _toAdd = <Widget>[];
+    Widget cell(Widget child) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          child: child,
+        );
 
-      // argument type
-      _toAdd.add(LinkText(
-        text: element.type!,
-        // onLinkTap: widget.onLinkTap,
-      ));
-
-      // argument name
-      _toAdd.add(
-        Text(
-          element.name!,
-          style: monoOptionalStyle(context),
-        ),
-      );
-
-      // argument default value (if any)
-      if (element.defaultValue != null) {
-        containsDefault = true;
-        _toAdd.add(Text(
-          element.defaultValue!,
-          style: monoOptionalStyle(context),
-        ));
-      }
-      tableCells.add(_toAdd);
-    });
-
-    if (containsDefault) {
-      tableCells[0].add(Text("Default", style: headerStyle));
-      tableCells.forEach((element) {
-        if (element.length == 2) {
-          element.add(SizedBox());
-        }
-      });
-    }
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // assemble table
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text("arguments:"),
-      SizedBox(
-        height: 5,
+    final rows = <TableRow>[
+      TableRow(
+        children: [
+          cell(const ApiSectionLabel('Name')),
+          cell(const ApiSectionLabel('Type')),
+          if (hasDefaults) cell(const ApiSectionLabel('Default')),
+        ],
       ),
-      Container(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Table(
-            border: TableBorder.all(
-                width: 2,
-                color: isDark ? Colors.white : Colors.black,
-                borderRadius: BorderRadius.circular(5)),
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            columnWidths: {
-              0: IntrinsicColumnWidth(),
-              1: IntrinsicColumnWidth(),
-              2: IntrinsicColumnWidth()
-            },
-            children: tableCells.map((e) {
-              return TableRow(
-                  children: e.map((i) {
-                return Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Center(
-                    child: i,
-                  ),
-                );
-              }).toList());
-            }).toList(),
+      ...arguments!.map((element) {
+        return TableRow(
+          children: [
+            cell(
+              Text(
+                element.name ?? '',
+                style: apiCodeStyle(context,
+                    fontSize: 13, fontWeight: FontWeight.w500),
+              ),
+            ),
+            cell(LinkText(text: element.type ?? '')),
+            if (hasDefaults)
+              cell(
+                element.defaultValue == null ||
+                        element.defaultValue!.trim().isEmpty
+                    ? const SizedBox.shrink()
+                    : Text(
+                        '= ${element.defaultValue}',
+                        style: apiCodeStyle(context,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: scheme.onSurfaceVariant),
+                      ),
+              ),
+          ],
+        );
+      }),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ApiSectionLabel('Parameters'),
+        const SizedBox(height: 6),
+        Container(
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Table(
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              border: TableBorder(
+                horizontalInside: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  width: 1,
+                ),
+              ),
+              columnWidths: {
+                0: const IntrinsicColumnWidth(),
+                1: const IntrinsicColumnWidth(),
+                if (hasDefaults) 2: const IntrinsicColumnWidth(),
+              },
+              children: rows,
+            ),
           ),
         ),
-      ),
-      Divider(),
-    ]);
+      ],
+    );
   }
 }

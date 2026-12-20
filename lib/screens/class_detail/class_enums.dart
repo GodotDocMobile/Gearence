@@ -4,8 +4,8 @@ import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:flutter/material.dart';
 
+import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/components/description_text.dart';
-import 'package:godotclassreference/theme/themes.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
 
@@ -71,8 +71,12 @@ class _ClassEnumsState extends State<ClassEnums>
     final sortedEnumNames = groups.keys.toList()..sort();
     for (var enumName in sortedEnumNames) {
       final members = groups[enumName]!;
-      members.sort((a, b) =>
-          int.parse(a.value ?? "0").compareTo(int.parse(b.value ?? "0")));
+      members.sort((a, b) {
+        final ai = int.tryParse(a.value ?? '');
+        final bi = int.tryParse(b.value ?? '');
+        if (ai != null && bi != null) return ai.compareTo(bi);
+        return (a.value ?? '').compareTo(b.value ?? '');
+      });
       flattened.add(EnumDisplayItem.header(enumName));
       for (int i = 0; i < members.length; i++) {
         flattened.add(EnumDisplayItem.member(members[i],
@@ -128,53 +132,60 @@ class _ClassEnumsState extends State<ClassEnums>
   }
 
   Widget _buildHeader(String name) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.all(5.0),
-      child: Row(children: [
-        Text('enum ', style: TextStyle(color: Colors.grey, fontSize: 20)),
-        Expanded(
-          child: Text(
-            name,
-            style:
-                monoOptionalStyle(context, baseStyle: TextStyle(fontSize: 20)),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: Row(
+        children: [
+          ApiBadge(
+            'enum',
+            backgroundColor: scheme.secondaryContainer,
+            foregroundColor: scheme.onSecondaryContainer,
           ),
-        ),
-      ]),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(name, style: apiCodeStyle(context, fontSize: 18)),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildMember(Constant clsConstant, {bool appendDivider = false}) {
-    return Column(
-      children: [
-        ListTile(
-          title:
-              Text(clsConstant.name ?? '', style: monoOptionalStyle(context)),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text("value  "),
-                  Text(
-                    clsConstant.value.toString(),
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                ],
-              ),
-              SizedBox(height: 10),
-              DescriptionText(
-                className: widget.clsContent.name!,
-                content: _translationCache[clsConstant.constantText] ??
-                    clsConstant.constantText ??
-                    '',
-              ),
-            ],
+  Widget _buildMember(Constant clsConstant) {
+    final scheme = Theme.of(context).colorScheme;
+    final value = clsConstant.value?.toString() ?? '';
+    final description = _translationCache[clsConstant.constantText] ??
+        clsConstant.constantText ??
+        '';
+    final descriptionWidget = description.trim().isEmpty
+        ? null
+        : DescriptionText(
+            className: widget.clsContent.name!,
+            content: description,
+          );
+
+    return ApiMemberCard(
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              clsConstant.name ?? '',
+              style: apiCodeStyle(context,
+                  fontSize: 16, fontWeight: FontWeight.w600),
+            ),
           ),
-        ),
-        Divider(
-          indent: appendDivider ? 0 : 50,
-        ),
-      ],
+          if (value.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            ApiBadge(
+              value,
+              backgroundColor: scheme.surfaceContainerHighest,
+              foregroundColor: scheme.onSurfaceVariant,
+            ),
+          ],
+        ],
+      ),
+      body: descriptionWidget,
     );
   }
 
@@ -207,8 +218,7 @@ class _ClassEnumsState extends State<ClassEnums>
           if (item.type == EnumItemType.header) {
             return _buildHeader(item.enumName!);
           } else {
-            return _buildMember(item.constant!,
-                appendDivider: item.isLastInGroup);
+            return _buildMember(item.constant!);
           }
         },
       ),

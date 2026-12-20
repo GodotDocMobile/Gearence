@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-import 'package:godotclassreference/theme/themes.dart';
 import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
@@ -118,70 +118,84 @@ class _ClassMembersState extends State<ClassMembers>
   }
 
   Widget _buildMemberTile(Member m) {
-    // final theme = Theme.of(context);
-    const double propertyIndent = 50;
+    final scheme = Theme.of(context).colorScheme;
+    final getter = m.getter;
+    final setter = m.setter;
+    final description = _translationCache[m.memberText] ?? m.memberText ?? '';
 
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Column(
+    final badges = <Widget>[
+      if (getter != null && getter.isNotEmpty)
+        ApiBadge(
+          _getterLabel,
+          backgroundColor: scheme.primaryContainer,
+          foregroundColor: scheme.onPrimaryContainer,
+        ),
+      if (setter != null && setter.isNotEmpty)
+        ApiBadge(
+          _setterLabel,
+          backgroundColor: scheme.tertiaryContainer,
+          foregroundColor: scheme.onTertiaryContainer,
+        ),
+    ];
+
+    final bodyChildren = <Widget>[
+      if (getter != null && getter.isNotEmpty)
+        Text(
+          '$getter()',
+          style:
+              apiCodeStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+      if (getter != null &&
+          getter.isNotEmpty &&
+          setter != null &&
+          setter.isNotEmpty)
+        const SizedBox(height: 4),
+      if (setter != null && setter.isNotEmpty)
+        Text(
+          '$setter(value)',
+          style:
+              apiCodeStyle(context, fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+      if (((getter != null && getter.isNotEmpty) ||
+              (setter != null && setter.isNotEmpty)) &&
+          description.trim().isNotEmpty)
+        const SizedBox(height: 10),
+      if (description.trim().isNotEmpty)
+        DescriptionText(
+          className: widget.clsContent!.name!,
+          content: description,
+        ),
+    ];
+
+    return ApiMemberCard(
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
-            title: Text(
-              m.name ?? '',
-              style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 20)),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 2,
+              runSpacing: 4,
               children: [
-                Row(
-                  children: [
-                    const Text('type', style: TextStyle(color: Colors.grey)),
-                    const SizedBox(width: 10),
-                    LinkText(text: m.type ?? ''),
-                  ],
-                ),
-                const Divider(indent: propertyIndent),
-
-                // Setter Section
-                if (m.setter != null && m.setter!.isNotEmpty) ...[
-                  Text(_setterLabel,
-                      style: const TextStyle(color: Colors.grey)),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 5),
-                    child: Text(
-                      "${m.setter!}(value)",
-                      style: monoOptionalStyle(context),
-                    ),
-                  ),
-                  const Divider(indent: propertyIndent),
-                ],
-
-                // Getter Section
-                if (m.getter != null && m.getter!.isNotEmpty) ...[
-                  Text(_getterLabel,
-                      style: const TextStyle(color: Colors.grey)),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 5),
-                    child: Text(
-                      "${m.getter!}()",
-                      style: monoOptionalStyle(context),
-                    ),
-                  ),
-                  const Divider(indent: propertyIndent),
-                ],
-
-                DescriptionText(
-                  className: widget.clsContent!.name!,
-                  content:
-                      _translationCache[m.memberText] ?? m.memberText ?? '',
-                ),
+                Text('${m.name ?? ''}: ',
+                    style: apiCodeStyle(context, fontSize: 18)),
+                LinkText(text: m.type ?? ''),
               ],
             ),
           ),
-          const Divider(),
+          if (badges.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Wrap(spacing: 4, children: badges),
+            ),
         ],
       ),
+      body: bodyChildren.isEmpty
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: bodyChildren,
+            ),
     );
   }
 

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:godotclassreference/components/api_member_card.dart';
+import 'package:godotclassreference/components/argument_table.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-import 'package:godotclassreference/theme/themes.dart';
-import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/components/description_text.dart';
 // import 'package:godotclassreference/models/class_content.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
@@ -109,54 +109,56 @@ class _ClassSignalsState extends State<ClassSignals>
   }
 
   Widget _buildSignalTile(Signal s) {
-    const double propertyIndent = 50;
+    final scheme = Theme.of(context).colorScheme;
+    final args = s.arguments ?? [];
+    final hasArgs = args.isNotEmpty;
+    final description = _translationCache[s.description] ?? s.description ?? '';
+    final signature =
+        '${s.name ?? ''}(${args.map((a) => a.name ?? '').join(', ')})';
 
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Column(
+    final descriptionWidget = description.trim().isEmpty
+        ? null
+        : DescriptionText(
+            className: widget.clsContent!.name!,
+            content: description,
+          );
+
+    Widget? body;
+    if (hasArgs || descriptionWidget != null) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
-            title: Text(
-              s.name ?? '',
-              style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 20)),
+          if (hasArgs)
+            ArgumentTable(
+              arguments: args
+                  .map((e) => MethodArgument()
+                    ..index = e.index
+                    ..name = e.name
+                    ..type = e.type)
+                  .toList(),
             ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Arguments List
-                if (s.arguments != null && s.arguments!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8.0),
-                    child: Column(
-                      children: s.arguments!
-                          .map((e) => Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 2.0),
-                                child: Row(
-                                  children: [
-                                    LinkText(text: e.type ?? ''),
-                                    const SizedBox(width: 10),
-                                    Text(e.name ?? '',
-                                        style: const TextStyle(fontSize: 15)),
-                                  ],
-                                ),
-                              ))
-                          .toList(),
-                    ),
-                  ),
-                const Divider(indent: propertyIndent),
-                DescriptionText(
-                  className: widget.clsContent!.name!,
-                  content:
-                      _translationCache[s.description] ?? s.description ?? '',
-                ),
-              ],
-            ),
+          if (hasArgs && descriptionWidget != null) const SizedBox(height: 10),
+          if (descriptionWidget != null) descriptionWidget,
+        ],
+      );
+    }
+
+    return ApiMemberCard(
+      header: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(signature, style: apiCodeStyle(context, fontSize: 18)),
           ),
-          const Divider(),
+          const SizedBox(width: 8),
+          ApiBadge(
+            'signal',
+            backgroundColor: scheme.tertiaryContainer,
+            foregroundColor: scheme.onTertiaryContainer,
+          ),
         ],
       ),
+      body: body,
     );
   }
 

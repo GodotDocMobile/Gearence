@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-import 'package:godotclassreference/theme/themes.dart';
 import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
@@ -108,37 +108,25 @@ class _ClassThemeItemsState extends State<ClassThemeItems>
   }
 
   Widget _buildThemeItemTile(ThemeItem t) {
-    return Column(
-      children: [
-        ListTile(
-          title: Text(
-            t.name ?? '',
-            style: monoOptionalStyle(context,
-                baseStyle: const TextStyle(fontSize: 20)),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Text("type"),
-                  const SizedBox(width: 10),
-                  LinkText(text: t.type ?? ''),
-                ],
-              ),
-              const SizedBox(height: 10.0),
+    final description = _translationCache[t.description] ?? t.description ?? '';
+    final descriptionWidget = description.trim().isEmpty
+        ? null
+        : DescriptionText(
+            className: widget.clsContent!.name!,
+            content: description,
+          );
 
-              // Only render DescriptionText if a description exists
-              if (t.description != null && t.description!.isNotEmpty)
-                DescriptionText(
-                  className: widget.clsContent!.name!,
-                  content: _translationCache[t.description] ?? t.description!,
-                ),
-            ],
-          ),
-        ),
-        const Divider(),
-      ],
+    return ApiMemberCard(
+      header: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 2,
+        runSpacing: 4,
+        children: [
+          Text('${t.name ?? ''}: ', style: apiCodeStyle(context, fontSize: 18)),
+          LinkText(text: t.type ?? ''),
+        ],
+      ),
+      body: descriptionWidget,
     );
   }
 

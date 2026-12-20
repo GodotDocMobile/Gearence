@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/components/argument_table.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-import 'package:godotclassreference/theme/themes.dart';
 import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
@@ -112,47 +112,61 @@ class _ClassMethodsState extends State<ClassMethods>
   }
 
   Widget _buildMethodTile(Method m) {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Column(
-        children: [
-          ListTile(
-            title: Text(
-              m.name ?? '',
-              softWrap: true,
-              style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 20)),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                        _translationCache[UIInfoKeys.returnKey] ??
-                            UIInfoKeys.returnKey,
-                        style: const TextStyle(color: Colors.grey)),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: m.returnValue?.type == null
-                          ? Text('void', style: monoOptionalStyle(context))
-                          : LinkText(text: m.returnValue!.type!),
-                    ),
-                  ],
-                ),
-                const Divider(),
-                ArgumentTable(arguments: m.arguments ?? []),
-                DescriptionText(
-                  className: widget.clsContent!.name!,
-                  content:
-                      _translationCache[m.description] ?? m.description ?? '',
-                ),
-              ],
-            ),
+    final scheme = Theme.of(context).colorScheme;
+    final args = m.arguments ?? [];
+    final returnType = m.returnValue?.type;
+    final description = _translationCache[m.description] ?? m.description ?? '';
+    final signature =
+        '${m.name ?? ''}(${args.map((a) => a.name ?? '').join(', ')})';
+
+    final returnWidget = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('→ ', style: TextStyle(color: scheme.onSurfaceVariant)),
+        if (returnType != null &&
+            returnType.trim().isNotEmpty &&
+            returnType != 'void')
+          LinkText(text: returnType)
+        else
+          Text(
+            'void',
+            style: apiCodeStyle(context,
+                fontSize: 14, fontWeight: FontWeight.w500),
           ),
-          const Divider()
+      ],
+    );
+
+    final descriptionWidget = description.trim().isEmpty
+        ? null
+        : DescriptionText(
+            className: widget.clsContent!.name!,
+            content: description,
+          );
+
+    Widget? body;
+    if (args.isNotEmpty || descriptionWidget != null) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (args.isNotEmpty) ArgumentTable(arguments: args),
+          if (args.isNotEmpty && descriptionWidget != null)
+            const SizedBox(height: 10),
+          if (descriptionWidget != null) descriptionWidget,
+        ],
+      );
+    }
+
+    return ApiMemberCard(
+      header: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          Text(signature, style: apiCodeStyle(context, fontSize: 18)),
+          returnWidget,
         ],
       ),
+      body: body,
     );
   }
 
