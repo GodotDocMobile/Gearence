@@ -41,44 +41,44 @@ final Color signalColorDark = Color(0xFFE8B85C);
 
 // Node tag colors for light mode.
 final Map<classNodeType, Color> tagColor = {
-  classNodeType.D2: Color(0xFFBFD4F5),
-  classNodeType.D3: Color(0xFFF4B8B8),
-  classNodeType.Control: Color(0xFFB5E6C2),
-  classNodeType.VisualScript: Color(0xFFCBD5E1),
-  classNodeType.VisualShader: Color(0xFFCBD5E1),
-  classNodeType.Other: Color(0xFFCBD5E1),
-  classNodeType.None: Color(0xFFCBD5E1),
+  classNodeType.D2: const Color(0xFFD6E8FA),
+  classNodeType.D3: const Color(0xFFFAD9D9),
+  classNodeType.Control: const Color(0xFFD7F0E0),
+  classNodeType.VisualScript: const Color(0xFFE9E2F8),
+  classNodeType.VisualShader: const Color(0xFFF8E9D2),
+  classNodeType.Other: const Color(0xFFE4EAF0),
+  classNodeType.None: const Color(0xFFE4EAF0),
 };
 
 // Node tag text colors for light mode.
 final Map<classNodeType, Color> tagTextColor = {
-  classNodeType.D2: Color(0xFF183A66),
-  classNodeType.D3: Color(0xFF5A1E1E),
-  classNodeType.Control: Color(0xFF1C4A2C),
-  classNodeType.VisualScript: Color(0xFF25313F),
-  classNodeType.VisualShader: Color(0xFF25313F),
-  classNodeType.Other: Color(0xFF25313F),
-  classNodeType.None: Color(0xFF25313F),
+  classNodeType.D2: const Color(0xFF124B77),
+  classNodeType.D3: const Color(0xFF7A2626),
+  classNodeType.Control: const Color(0xFF175A36),
+  classNodeType.VisualScript: const Color(0xFF4D357C),
+  classNodeType.VisualShader: const Color(0xFF6B4715),
+  classNodeType.Other: const Color(0xFF3A4A5A),
+  classNodeType.None: const Color(0xFF3A4A5A),
 };
 
 // Node tag colors for dark mode.
 final Map<classNodeType, Color> tagColorDark = {
-  classNodeType.D2: Color(0xFF2D4A6E),
-  classNodeType.D3: Color(0xFF6E3333),
-  classNodeType.Control: Color(0xFF2F5A3E),
-  classNodeType.VisualScript: Color(0xFF3B4A5A),
-  classNodeType.VisualShader: Color(0xFF3B4A5A),
-  classNodeType.Other: Color(0xFF3B4A5A),
-  classNodeType.None: Color(0xFF3B4A5A),
+  classNodeType.D2: const Color(0xFF234560),
+  classNodeType.D3: const Color(0xFF5C2A2A),
+  classNodeType.Control: const Color(0xFF244C37),
+  classNodeType.VisualScript: const Color(0xFF3E3058),
+  classNodeType.VisualShader: const Color(0xFF57401F),
+  classNodeType.Other: const Color(0xFF2E3A46),
+  classNodeType.None: const Color(0xFF2E3A46),
 };
 
 // Node tag text colors for dark mode.
 final Map<classNodeType, Color> tagTextColorDark = {
-  classNodeType.D2: Color(0xFFD7E6FA),
-  classNodeType.D3: Color(0xFFF8D4D4),
-  classNodeType.Control: Color(0xFFD4F2DD),
-  classNodeType.VisualScript: Color(0xFFDCE6F0),
-  classNodeType.VisualShader: Color(0xFFDCE6F0),
-  classNodeType.Other: Color(0xFFDCE6F0),
-  classNodeType.None: Color(0xFFDCE6F0),
+  classNodeType.D2: const Color(0xFFD4E9FC),
+  classNodeType.D3: const Color(0xFFFADADA),
+  classNodeType.Control: const Color(0xFFD6F1E0),
+  classNodeType.VisualScript: const Color(0xFFEAE3FA),
+  classNodeType.VisualShader: const Color(0xFFFAEAD4),
+  classNodeType.Other: const Color(0xFFDEE7F0),
+  classNodeType.None: const Color(0xFFDEE7F0),
 };

@@ -22,25 +22,27 @@ class NodeTag extends StatelessWidget {
       data: nonScaledMediaQueryData(context),
       child: ExcludeSemantics(
         child: Container(
+          constraints: const BoxConstraints(minWidth: 50, minHeight: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
             color: background,
-            borderRadius: BorderRadius.circular(5),
-          ),
-          width: 50,
-          height: 20,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: background,
-              borderRadius:
-                  BorderRadius.circular(4), // Slightly sharper fits Godot style
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(
+              color: foreground.withValues(alpha: 0.16),
+              width: 1,
             ),
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
             child: Text(
               tagName[nodeType] ?? 'Node',
               style: TextStyle(
                 color: foreground,
-                fontSize: 12, // Reduced slightly to feel less "cramped"
-                fontWeight: FontWeight.bold,
+                fontSize: 12,
+                height: 1.1,
+                letterSpacing: 0.2,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
