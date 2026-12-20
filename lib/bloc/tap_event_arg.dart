@@ -13,9 +13,14 @@ class TapEventArg {
   final PropertyType? propertyType;
   final String className;
   final String fieldName;
+  final String? displayName;
 
-  TapEventArg(
-      {this.propertyType, required this.className, required this.fieldName});
+  TapEventArg({
+    this.propertyType,
+    required this.className,
+    required this.fieldName,
+    this.displayName,
+  });
 
   String toString() {
     return 'class:' +

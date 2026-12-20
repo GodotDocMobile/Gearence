@@ -2,6 +2,22 @@ import 'package:godotclassreference/bloc/tap_event_arg.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:isar_plus/isar_plus.dart';
 
+class _SearchEntry {
+  final String fieldName;
+  final String? displayName;
+  final String lowerFieldName;
+  final String className;
+  final PropertyType propertyType;
+
+  const _SearchEntry({
+    required this.fieldName,
+    required this.lowerFieldName,
+    required this.className,
+    required this.propertyType,
+    this.displayName,
+  });
+}
+
 class ClassRepository {
   // 1. Changed to a List for faster ordered iteration (like the Class List)
   static final List<ClassContent> _classList = [];
@@ -10,6 +26,9 @@ class ClassRepository {
 
   // Ancestor class name -> descendants (including the ancestor itself), sorted.
   static final Map<String, List<ClassContent>> _descendantsByAncestor = {};
+
+  // Precomputed lowercase search index; rebuilt when classes are loaded.
+  static final List<_SearchEntry> _searchEntries = [];
 
   static bool _isInitialized = false;
   static bool get isInitialized => _isInitialized;
@@ -25,6 +44,7 @@ class ClassRepository {
       _cache[c.name!] = c;
     }
     _buildDescendantIndex();
+    _buildSearchIndex();
     _isInitialized = true;
   }
 
@@ -34,6 +54,7 @@ class ClassRepository {
     _classList.clear();
     _cache.clear();
     _descendantsByAncestor.clear();
+    _searchEntries.clear();
     _isInitialized = false;
   }
 
@@ -59,6 +80,76 @@ class ClassRepository {
 
       for (final ancestor in ancestors) {
         _descendantsByAncestor.putIfAbsent(ancestor, () => []).add(c);
+      }
+    }
+  }
+
+  static void _buildSearchIndex() {
+    _searchEntries.clear();
+    for (final cls in _classList) {
+      final className = cls.name;
+      if (className == null || className.isEmpty) continue;
+      _searchEntries.add(_SearchEntry(
+        fieldName: className,
+        lowerFieldName: className.toLowerCase(),
+        className: className,
+        propertyType: PropertyType.Class,
+      ));
+
+      void addField(String? name, PropertyType type,
+          {String? fieldName, String? displayName}) {
+        if (name == null || name.isEmpty) return;
+        final fName = fieldName ?? name;
+        _searchEntries.add(_SearchEntry(
+          fieldName: fName,
+          displayName: displayName,
+          lowerFieldName: name.toLowerCase(),
+          className: className,
+          propertyType: type,
+        ));
+      }
+
+      for (final m in cls.methods) {
+        addField(m.name, PropertyType.Method);
+      }
+      for (final s in cls.signals) {
+        addField(s.name, PropertyType.Signal);
+      }
+      for (final p in cls.members) {
+        addField(p.name, PropertyType.Property);
+      }
+      for (final t in cls.themeItems) {
+        addField(t.name, PropertyType.ThemeItem);
+      }
+      for (final a in cls.annotations) {
+        addField(a.name, PropertyType.Annotation);
+      }
+
+      final enumFirstConstant = <String, String>{};
+      for (final c in cls.constants) {
+        final name = c.name;
+        if (name == null || name.isEmpty) continue;
+        final enumName = c.enumValue;
+        if (enumName != null && enumName.isNotEmpty) {
+          enumFirstConstant.putIfAbsent(enumName, () => name);
+          addField(
+            name,
+            PropertyType.Enum,
+            fieldName: '$enumName.$name',
+            displayName: name,
+          );
+        } else {
+          addField(name, PropertyType.Constant);
+        }
+      }
+      for (final entry in enumFirstConstant.entries) {
+        _searchEntries.add(_SearchEntry(
+          fieldName: '${entry.key}:.${entry.value}',
+          displayName: entry.key,
+          lowerFieldName: entry.key.toLowerCase(),
+          className: className,
+          propertyType: PropertyType.Enum,
+        ));
       }
     }
   }
@@ -106,117 +197,22 @@ class ClassRepository {
 
   static List<TapEventArg> deepSearch(
       String query, List<PropertyType> activeFilters) {
-    if (query.isEmpty) return [];
-
-    final term = query.toLowerCase();
+    final term = query.trim().toLowerCase();
+    if (term.isEmpty) return [];
+    final allowed = activeFilters.toSet();
     final List<TapEventArg> results = [];
 
-    for (var cls in _classList) {
-      final className = cls.name!;
-      final classNameLower = className.toLowerCase();
-
-      // 1. Search Class Name
-      if (activeFilters.contains(PropertyType.Class) &&
-          classNameLower.contains(term)) {
+    for (final entry in _searchEntries) {
+      if (!allowed.contains(entry.propertyType)) continue;
+      if (entry.lowerFieldName.contains(term)) {
         results.add(TapEventArg(
-            fieldName: className,
-            propertyType: PropertyType.Class,
-            className: className));
-      }
-
-      // 2. Search Methods
-      if (activeFilters.contains(PropertyType.Method)) {
-        for (var m in cls.methods) {
-          if (m.name!.toLowerCase().contains(term)) {
-            results.add(TapEventArg(
-                fieldName: m.name!,
-                propertyType: PropertyType.Method,
-                className: className));
-          }
-        }
-      }
-
-      // 3. Search Signals
-      if (activeFilters.contains(PropertyType.Signal)) {
-        for (var s in cls.signals) {
-          if (s.name!.toLowerCase().contains(term)) {
-            results.add(TapEventArg(
-                fieldName: s.name!,
-                propertyType: PropertyType.Signal,
-                className: className));
-          }
-        }
-      }
-
-      // 4. Search Constants & Enums
-      if (cls.constants.isNotEmpty) {
-        final searchConstants = activeFilters.contains(PropertyType.Constant);
-        final searchEnums = activeFilters.contains(PropertyType.Enum);
-
-        if (searchConstants || searchEnums) {
-          // Track unique enum names seen in this class to avoid duplicates
-          final seenEnums = <String>{};
-
-          for (var c in cls.constants) {
-            final cNameLower = c.name!.toLowerCase();
-            final enumName = c.enumValue;
-
-            // Case A: Search Enum Names (Like 'Mode' in 'ProcessMode')
-            if (searchEnums && enumName != null) {
-              final enumLower = enumName.toLowerCase();
-              if (enumLower.contains(term) && !seenEnums.contains(enumName)) {
-                seenEnums.add(enumName);
-                results.add(TapEventArg(
-                    propertyType: PropertyType.Enum,
-                    className: className,
-                    // Using your specific navigation format: "EnumName:.FirstValue"
-                    fieldName: "$enumName:.${c.name}"));
-              }
-
-              // Case B: Search Enum Values (The specific constants inside the enum)
-              if (cNameLower.contains(term)) {
-                results.add(TapEventArg(
-                    propertyType: PropertyType.Enum,
-                    className: className,
-                    fieldName: "$enumName.${c.name}"));
-              }
-            }
-            // Case C: Search standalone Constants
-            else if (searchConstants && cNameLower.contains(term)) {
-              results.add(TapEventArg(
-                  fieldName: c.name!,
-                  propertyType: PropertyType.Constant,
-                  className: className));
-            }
-          }
-        }
-      }
-
-      // 5. Search Properties (Members)
-      if (activeFilters.contains(PropertyType.Property)) {
-        for (var p in cls.members) {
-          if (p.name!.toLowerCase().contains(term)) {
-            results.add(TapEventArg(
-                fieldName: p.name!,
-                propertyType: PropertyType.Property,
-                className: className));
-          }
-        }
-      }
-
-      // 6. Search Theme Items
-      if (activeFilters.contains(PropertyType.ThemeItem)) {
-        for (var t in cls.themeItems) {
-          if (t.name!.toLowerCase().contains(term)) {
-            results.add(TapEventArg(
-                fieldName: t.name!,
-                propertyType: PropertyType.ThemeItem,
-                className: className));
-          }
-        }
+          propertyType: entry.propertyType,
+          className: entry.className,
+          fieldName: entry.fieldName,
+          displayName: entry.displayName ?? entry.fieldName,
+        ));
       }
     }
-
     return results;
   }
 }
