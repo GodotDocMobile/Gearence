@@ -136,6 +136,8 @@ class _GCRAppState extends State<GCRApp> {
           return AppSettingsScope(
             fontSize: fontSizeRecord.intValue ?? 0,
             monospace: monospaceRecord.boolValue ?? false,
+            version: version.stringValue ?? godotVersions.last,
+            translation: translation.stringValue ?? 'en',
             child: MaterialApp(
               locale: appLocale,
               supportedLocales: supportedLocales,

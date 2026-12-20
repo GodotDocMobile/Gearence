@@ -3,11 +3,15 @@ import 'package:flutter/widgets.dart';
 class AppSettingsScope extends InheritedWidget {
   final int fontSize;
   final bool monospace;
+  final String version;
+  final String translation;
 
   const AppSettingsScope({
     super.key,
     required this.fontSize,
     required this.monospace,
+    required this.version,
+    required this.translation,
     required super.child,
   });
 
@@ -17,6 +21,9 @@ class AppSettingsScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppSettingsScope oldWidget) {
-    return fontSize != oldWidget.fontSize || monospace != oldWidget.monospace;
+    return fontSize != oldWidget.fontSize ||
+        monospace != oldWidget.monospace ||
+        version != oldWidget.version ||
+        translation != oldWidget.translation;
   }
 }
