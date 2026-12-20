@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/constants/stored_values.dart';
@@ -148,104 +149,130 @@ class GCRDrawerState extends State<GCRDrawer> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final drawerWidth = math.min(360.0, screenWidth * 0.9);
 
-    return Drawer(
-      width: drawerWidth,
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          Semantics(
-            label: 'Gearence, Godot class reference',
-            image: true,
-            child: ExcludeSemantics(
-              child: DrawerHeader(
-                decoration: const BoxDecoration(
-                  color: Color(0xFF303d68),
-                  image: DecorationImage(
-                    image: AssetImage('project_assets/drawer_header.png'),
-                    fit: BoxFit.fitWidth,
+    final baseOverlay =
+        isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+    final drawerOverlay = baseOverlay.copyWith(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: drawerOverlay,
+      child: Drawer(
+        width: drawerWidth,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            Semantics(
+              label: 'Gearence, Godot class reference',
+              image: true,
+              child: ExcludeSemantics(
+                child: DrawerHeader(
+                  padding: EdgeInsets.zero,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF303d68),
+                    image: DecorationImage(
+                      image: AssetImage('project_assets/drawer_header.png'),
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                    ),
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: isDark ? 0.28 : 0.16),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: isDark ? 0.42 : 0.24),
+                        ],
+                        stops: const [0.0, 0.45, 1.0],
+                      ),
+                    ),
                   ),
                 ),
-                child: const SizedBox.shrink(),
               ),
             ),
-          ),
-          MergeSemantics(
-            child: ListTile(
-              leading: const Icon(Icons.compare_arrows),
-              title: const Text('Godot Version'),
-              trailing: Semantics(
-                onTapHint: 'Change Godot version',
-                child: DropdownButton<String>(
-                  value: godotVersions.contains(version)
-                      ? version
-                      : godotVersions.last,
-                  items: godotVersions
-                      .map(
-                        (item) => DropdownMenuItem<String>(
-                          value: item,
-                          child: Text(item),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value == null || value == version) return;
-                    settingsRepo.saveSettings(
-                      settingsRepo.getGodotVersion()..stringValue = value,
-                    );
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const DocSeed()),
-                      (route) => false,
-                    );
-                  },
+            MergeSemantics(
+              child: ListTile(
+                leading: const Icon(Icons.compare_arrows),
+                title: const Text('Godot Version'),
+                trailing: Semantics(
+                  onTapHint: 'Change Godot version',
+                  child: DropdownButton<String>(
+                    value: godotVersions.contains(version)
+                        ? version
+                        : godotVersions.last,
+                    items: godotVersions
+                        .map(
+                          (item) => DropdownMenuItem<String>(
+                            value: item,
+                            child: Text(item),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value == null || value == version) return;
+                      settingsRepo.saveSettings(
+                        settingsRepo.getGodotVersion()..stringValue = value,
+                      );
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const DocSeed()),
+                        (route) => false,
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-          _selectTranslation(context, version, translation),
-          SwitchListTile(
-            secondary: const Icon(Icons.brightness_6),
-            title: const Text('Dark theme'),
-            value: isDark,
-            onChanged: (value) {
-              settingsRepo.saveSettings(
-                settingsRepo.getIsDarkMode()..boolValue = value,
-              );
-              setState(() {});
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.text_fields),
-            title: const Text('Text size'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              final navigator = Navigator.of(context);
-              navigator.pop();
-              navigator.push(
-                MaterialPageRoute(builder: (_) => const SetFontSize()),
-              );
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.font_download_outlined),
-            title: const Text('Monospace font'),
-            value: isMonospace,
-            onChanged: (value) {
-              settingsRepo.saveSettings(
-                settingsRepo.getMonospace()..boolValue = value,
-              );
-              setState(() {});
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('About'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).pop();
-              showAboutDialog();
-            },
-          ),
-        ],
+            _selectTranslation(context, version, translation),
+            SwitchListTile(
+              secondary: const Icon(Icons.brightness_6),
+              title: const Text('Dark theme'),
+              value: isDark,
+              onChanged: (value) {
+                settingsRepo.saveSettings(
+                  settingsRepo.getIsDarkMode()..boolValue = value,
+                );
+                setState(() {});
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.text_fields),
+              title: const Text('Text size'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.push(
+                  MaterialPageRoute(builder: (_) => const SetFontSize()),
+                );
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.font_download_outlined),
+              title: const Text('Monospace font'),
+              value: isMonospace,
+              onChanged: (value) {
+                settingsRepo.saveSettings(
+                  settingsRepo.getMonospace()..boolValue = value,
+                );
+                setState(() {});
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('About'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).pop();
+                showAboutDialog();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
