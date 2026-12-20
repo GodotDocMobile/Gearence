@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:godotclassreference/components/api_member_card.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';

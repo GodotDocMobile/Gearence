@@ -1,4 +1,6 @@
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:isar_plus/isar_plus.dart';
 import 'package:path/path.dart' as p;
 
@@ -7,7 +9,7 @@ Future<Isar> openIsarSafe({
   required String directory,
   String name = 'default',
   bool inspector = false,
-  Future<void> Function()? onRecoveryNeeded, // Your new callback
+  Future<void> Function()? onRecoveryNeeded,
 }) async {
   try {
     // 1. Attempt to open normally
@@ -18,31 +20,30 @@ Future<Isar> openIsarSafe({
       inspector: inspector,
     );
   } catch (e) {
-    // 2. Check if it's a schema or database error
-    print('⚠️ Isar open failed, likely a version mismatch: $e');
+    // 2. Log the failure and recover by removing the stale database.
+    debugPrint('Isar open failed, likely a version mismatch: $e');
 
-    // 3. Define the file paths
-    // Isar files are stored as [name].isar and [name].isar.lock
+    // 3. Define the file paths ([name].isar and [name].isar.lock).
     final dbFile = File(p.join(directory, '$name.isar'));
     final lockFile = File(p.join(directory, '$name.isar.lock'));
 
     // 4. Delete the corrupted/old files
     if (dbFile.existsSync()) {
       await dbFile.delete();
-      print('🗑️ Deleted old .isar file');
+      debugPrint('Deleted old .isar file');
     }
     if (lockFile.existsSync()) {
       await lockFile.delete();
-      print('🗑️ Deleted old .lock file');
+      debugPrint('Deleted old .lock file');
     }
 
-    // 3. Trigger your callback to copy the "fresh" isar file from assets
+    // 5. Trigger the optional recovery callback.
     if (onRecoveryNeeded != null) {
-      print('📂 Executing recovery callback (copying asset bundle)...');
+      debugPrint('Executing recovery callback...');
       await onRecoveryNeeded();
     }
 
-    // 5. Try opening again (this will create a fresh v1.1.0 database)
+    // 6. Try opening again with a fresh database.
     return Isar.open(
       schemas: schemas,
       directory: directory,

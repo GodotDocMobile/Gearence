@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/constants/keys.dart';
 
-import 'package:godotclassreference/helpers/sematic_helpers.dart';
+import 'package:godotclassreference/helpers/semantic_helpers.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/manager/class_repository.dart';
 import 'package:godotclassreference/screens/class_detail/class_annotations.dart';
@@ -17,6 +17,7 @@ import 'package:godotclassreference/screens/class_detail/class_methods.dart';
 import 'package:godotclassreference/screens/class_detail/class_signals.dart';
 import 'package:godotclassreference/screens/class_detail/class_theme_items.dart';
 import 'package:godotclassreference/components/node_tag.dart';
+import 'package:godotclassreference/components/tab_count_pill.dart';
 
 class ClassDetail extends StatefulWidget {
   final String className;
@@ -113,30 +114,6 @@ class _ClassDetailState extends State<ClassDetail>
     }
   }
 
-  Widget itemCountContainer(BuildContext context, int itemCount) {
-    final scheme = Theme.of(context).colorScheme;
-    final isEmpty = itemCount == 0;
-    return Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: isEmpty
-            ? scheme.surfaceContainerHighest
-            : scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        itemCount.toString(),
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color:
-              isEmpty ? scheme.onSurfaceVariant : scheme.onSecondaryContainer,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -181,8 +158,7 @@ class _ClassDetailState extends State<ClassDetail>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(f.title!),
-                        if (f.showCnt)
-                          itemCountContainer(context, f.itemCount ?? 0),
+                        if (f.showCnt) TabCountPill(count: f.itemCount ?? 0),
                       ],
                     ),
                   );

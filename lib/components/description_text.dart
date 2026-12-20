@@ -1,12 +1,12 @@
 import 'package:bbob_dart/bbob_dart.dart' as bbob;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/bbob_code_text.dart';
 import 'package:godotclassreference/components/bbob_code_text_multi_lang.dart';
 import 'package:godotclassreference/constants/keys.dart';
-import 'package:godotclassreference/helpers/sematic_helpers.dart';
+import 'package:godotclassreference/helpers/semantic_helpers.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:godotclassreference/theme/themes.dart';
 import 'package:godotclassreference/constants/colors.dart';

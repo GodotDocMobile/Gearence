@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 import 'package:godotclassreference/constants/keys.dart';
-import 'package:godotclassreference/helpers/translation_deletage.dart';
+import 'package:godotclassreference/helpers/translation_delegate.dart';
 import 'package:godotclassreference/isar/manager/settings_repository.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
-import 'package:isar_plus/isar_plus.dart'; // Import your new delegate file
+import 'package:isar_plus/isar_plus.dart';
 
 extension ContextExt on BuildContext {
   String translate(String key) {
@@ -20,22 +20,18 @@ extension ContextExt on BuildContext {
 }
 
 Map<String, String> batchTranslate(List<String> keys) {
-  Map<String, String> _translationCache = {};
   final docIsar = GetIt.I<Isar>(instanceName: MetadataKeys.docsIsarKey);
-  final currentLocale = GetIt.I<SettingsRepository>().getTranslation();
+  final currentLocale =
+      GetIt.I<SettingsRepository>().getTranslation().stringValue ?? 'en';
 
-  // 2. Perform ONE async Isar query to find all matching msgids
   final results = docIsar.translations
       .where()
       .anyOf(keys, (q, String key) => q.msgidEqualTo(key))
       .findAll();
 
-  // // 3. Map them for instant O(1) lookup in the UI
-  // setState(() {
-  for (var r in results) {
-    _translationCache[r.msgid!] = r.getTranslation(currentLocale.stringValue!);
-  }
-
-  return _translationCache;
-  // });
+  return {
+    for (final result in results)
+      if (result.msgid != null)
+        result.msgid!: result.getTranslation(currentLocale),
+  };
 }

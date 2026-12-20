@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 import 'package:godotclassreference/components/default_class_icon.dart';
 import 'package:godotclassreference/components/drawer.dart';
@@ -8,7 +8,7 @@ import 'package:godotclassreference/components/node_tag.dart';
 import 'package:godotclassreference/components/svg_icon.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/helpers/language_names.dart';
-import 'package:godotclassreference/helpers/sematic_helpers.dart';
+import 'package:godotclassreference/helpers/semantic_helpers.dart';
 import 'package:godotclassreference/isar/manager/class_repository.dart';
 import 'package:godotclassreference/isar/manager/settings_repository.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';

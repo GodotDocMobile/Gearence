@@ -1,43 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
-
-/*
-Godot blue brand seed: #478CBF
-Supporting accents: #7A6BB5 (violet), #C9852B (amber), #2E8B57 (green)
-*/
-
-final Map<int, Color> godotThemeColorMap = {
-  50: Color(0xFFE3F2FB),
-  100: Color(0xFFC7E4F7),
-  200: Color(0xFFA4D2F0),
-  300: Color(0xFF7FB6E3),
-  400: Color(0xFF5EA2D4),
-  500: Color(0xFF478CBF),
-  600: Color(0xFF3B79A8),
-  700: Color(0xFF2F658F),
-  800: Color(0xFF245075),
-  900: Color(0xFF193A57),
-};
-
-final Color godotColor = MaterialColor(0xFF478CBF, godotThemeColorMap);
 
 Color hexToColor(String hexString, {String alphaChannel = 'FF'}) {
   return Color(int.parse(hexString.replaceFirst('#', '0x$alphaChannel')));
 }
-
-// Accessible semantic colors for light mode.
-final Color enumColor = Color(0xFF2B8DA3);
-final Color functionColor = Color(0xFF2E6FD0);
-final Color builtinValueColor = Color(0xFFC94A5A);
-final Color classColor = Color(0xFF2E8B57);
-final Color signalColor = Color(0xFFB87A16);
-
-// Lighter semantic variants for dark backgrounds.
-final Color enumColorDark = Color(0xFF6CC7DD);
-final Color functionColorDark = Color(0xFF7FB0FF);
-final Color builtinValueColorDark = Color(0xFFFF8B99);
-final Color classColorDark = Color(0xFF7BD6A0);
-final Color signalColorDark = Color(0xFFE8B85C);
 
 // Node tag colors for light mode.
 final Map<classNodeType, Color> tagColor = {

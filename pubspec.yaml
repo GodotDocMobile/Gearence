@@ -32,6 +32,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_svg: ^2.0.7
+  material_ui: ^1.14.0
   package_info_plus: ^9.0.0
   scrollable_positioned_list: ^0.3.1
   shared_preferences: ^2.0.15

@@ -19,9 +19,8 @@ class _SearchEntry {
 }
 
 class ClassRepository {
-  // 1. Changed to a List for faster ordered iteration (like the Class List)
+  // Ordered list for the class list, plus a map for O(1) lookups.
   static final List<ClassContent> _classList = [];
-  // 2. Kept the Map for O(1) lookups (like Links/Detail pages)
   static final Map<String, ClassContent> _cache = {};
 
   // Ancestor class name -> descendants (including the ancestor itself), sorted.
@@ -192,8 +191,6 @@ class ClassRepository {
         .where((c) => (mask & (1 << c.nodeType.index)) != 0)
         .toList(growable: false);
   }
-
-  static bool class_exists(String name) => _cache.containsKey(name);
 
   static List<TapEventArg> deepSearch(
       String query, List<PropertyType> activeFilters) {

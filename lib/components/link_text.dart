@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:godotclassreference/bloc/blocs.dart';
@@ -9,13 +9,8 @@ import 'package:isar_plus/isar_plus.dart';
 
 class LinkText extends StatelessWidget {
   final String text;
-  // final Function(TapEventArg args) onLinkTap;
 
-  const LinkText({
-    Key? key,
-    required this.text,
-    // required this.onLinkTap,
-  }) : super(key: key);
+  const LinkText({super.key, required this.text});
 
   @override
   Widget build(BuildContext context) {

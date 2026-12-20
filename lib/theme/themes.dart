@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:godotclassreference/isar/manager/settings_repository.dart';
@@ -116,10 +116,6 @@ MediaQueryData scaledMediaQueryData(BuildContext context) {
   return media.copyWith(
     textScaler: TextScaler.linear(systemScale * appScale),
   );
-}
-
-TextStyle nonScaleTextStyle(BuildContext context) {
-  return DefaultTextStyle.of(context).style.copyWith(fontSize: 14);
 }
 
 MediaQueryData nonScaledMediaQueryData(BuildContext context) {

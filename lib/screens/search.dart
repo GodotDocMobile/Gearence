@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:godotclassreference/bloc/tap_event_arg.dart';
 import 'package:godotclassreference/components/api_member_card.dart';
