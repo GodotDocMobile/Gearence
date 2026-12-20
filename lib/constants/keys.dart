@@ -8,6 +8,7 @@ abstract class MetadataKeys {
   static const String fontSize = 'font_size';
   static const String storageSaver = 'storage_saver';
   static const String enabledNodeFilters = 'enabled_node_filters';
+  static const String classParentFilter = 'class_parent_filter';
 
   static const String versionPrefix = 'doc_ver_'; // Used for dynamic keys
   // Helper for dynamic version keys

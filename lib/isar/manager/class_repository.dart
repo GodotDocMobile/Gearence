@@ -8,6 +8,9 @@ class ClassRepository {
   // 2. Kept the Map for O(1) lookups (like Links/Detail pages)
   static final Map<String, ClassContent> _cache = {};
 
+  // Ancestor class name -> descendants (including the ancestor itself), sorted.
+  static final Map<String, List<ClassContent>> _descendantsByAncestor = {};
+
   static bool _isInitialized = false;
   static bool get isInitialized => _isInitialized;
 
@@ -21,6 +24,7 @@ class ClassRepository {
       _classList.add(c);
       _cache[c.name!] = c;
     }
+    _buildDescendantIndex();
     _isInitialized = true;
   }
 
@@ -29,7 +33,34 @@ class ClassRepository {
   static void clear() {
     _classList.clear();
     _cache.clear();
+    _descendantsByAncestor.clear();
     _isInitialized = false;
+  }
+
+  static void _buildDescendantIndex() {
+    _descendantsByAncestor.clear();
+    final ancestorRegex = RegExp(r'\[([^\]]+)\]');
+    for (final c in _classList) {
+      final ancestors = <String>{};
+      final name = c.name;
+      if (name != null && name.isNotEmpty) ancestors.add(name);
+
+      final chain = c.inheritChain;
+      if (chain != null && chain.trim().isNotEmpty) {
+        for (final match in ancestorRegex.allMatches(chain)) {
+          final ancestor = match.group(1)?.trim();
+          if (ancestor != null && ancestor.isNotEmpty) ancestors.add(ancestor);
+        }
+      }
+
+      final parent = c.inherits;
+      if (parent != null && parent.trim().isNotEmpty)
+        ancestors.add(parent.trim());
+
+      for (final ancestor in ancestors) {
+        _descendantsByAncestor.putIfAbsent(ancestor, () => []).add(c);
+      }
+    }
   }
 
   /// O(1) lookup for ClassDetail and Links
@@ -38,12 +69,37 @@ class ClassRepository {
   /// The full, sorted list for the main UI
   static List<ClassContent> getClassList() => _classList;
 
-  /// High-speed in-memory filtering for your ClassList toggle switches
-  static List<ClassContent> getFiltered(List<int> enabledTypeIndices) {
-    return _classList.where((c) {
-      // enum.index is an int, so this is a very fast bitwise/integer comparison
-      return enabledTypeIndices.contains(c.nodeType.index);
-    }).toList();
+  /// All descendants of [className], including [className] itself.
+  static List<ClassContent> getDescendants(String className) {
+    return _descendantsByAncestor[className.trim()] ?? const <ClassContent>[];
+  }
+
+  /// Count of classes of [type], optionally limited to descendants of [parent].
+  static int countForType(classNodeType type, {String? parent}) {
+    final source = (parent != null && parent.trim().isNotEmpty)
+        ? getDescendants(parent)
+        : _classList;
+    return source.where((c) => c.nodeType == type).length;
+  }
+
+  /// High-speed in-memory filtering for the ClassList toggle switches.
+  ///
+  /// Category toggles are OR-ed together; an optional [parent] filter is
+  /// AND-ed with the category result and includes the parent itself.
+  static List<ClassContent> getFiltered(List<int> enabledTypeIndices,
+      {String? parent}) {
+    final mask = enabledTypeIndices.fold<int>(0, (m, i) {
+      if (i < 0 || i >= 32) return m;
+      return m | (1 << i);
+    });
+
+    final source = (parent != null && parent.trim().isNotEmpty)
+        ? getDescendants(parent)
+        : _classList;
+
+    return source
+        .where((c) => (mask & (1 << c.nodeType.index)) != 0)
+        .toList(growable: false);
   }
 
   static bool class_exists(String name) => _cache.containsKey(name);

@@ -14,16 +14,21 @@ class SettingsRepository {
   }
 
   void saveSettings(UserSetting setting) {
-    UserSetting record;
-    if (setting.id == -1) {
-      record = UserSetting(id: prefsIsar.userSettings.autoIncrement())
-        ..key = setting.key
-        ..boolValue = setting.boolValue
-        ..intValue = setting.intValue
-        ..stringValue = setting.stringValue;
-    } else {
+    final UserSetting record;
+    if (setting.id != -1) {
       record = setting;
+    } else {
+      // Avoid inserting duplicate rows for a default setting that does not
+      // exist in Isar yet (id == -1 on newly constructed defaults).
+      final existing = setting.key == null ? null : get(setting.key!);
+      record =
+          existing ?? UserSetting(id: prefsIsar.userSettings.autoIncrement());
     }
+    record
+      ..key = setting.key
+      ..boolValue = setting.boolValue
+      ..intValue = setting.intValue
+      ..stringValue = setting.stringValue;
     prefsIsar.write((isar) {
       isar.userSettings.put(record);
     });
@@ -77,6 +82,14 @@ class SettingsRepository {
     return record;
   }
 
+  UserSetting getClassParentFilter() {
+    var setting = get(MetadataKeys.classParentFilter);
+    setting ??= UserSetting(id: -1)
+      ..stringValue = ''
+      ..key = MetadataKeys.classParentFilter;
+    return setting;
+  }
+
   // Logic for your settingsRepo
   UserSetting getEnabledNodeTypes() {
     // Assuming you store this as a comma-separated string or a bitmask
@@ -117,7 +130,8 @@ class SettingsRepository {
       MetadataKeys.fontSize: storedValues.fontSize,
       MetadataKeys.monoSpaceFont: storedValues.isMonospaced,
       MetadataKeys.translation: storedValues.translation,
-      MetadataKeys.enabledNodeFilters: nodeFilters.join(',')
+      MetadataKeys.enabledNodeFilters: nodeFilters.join(','),
+      MetadataKeys.classParentFilter: ''
     };
 
     prefsIsar.write((isar) {

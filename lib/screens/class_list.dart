@@ -11,6 +11,7 @@ import 'package:godotclassreference/isar/manager/settings_repository.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:godotclassreference/isar/schema/user_setting.dart';
 import 'package:godotclassreference/screens/class_detail.dart';
+import 'package:godotclassreference/screens/class_filter_screen.dart';
 import 'package:godotclassreference/screens/search.dart';
 import 'package:godotclassreference/theme/themes.dart';
 import 'package:isar_plus/isar_plus.dart';
@@ -27,9 +28,13 @@ class _ClassListState extends State<ClassList> {
   late SettingsRepository settingsRepo;
   List<ClassContent> classes = [];
   Map<String, String> _iconCache = {};
-  // Track enabled types locally for the UI switches
+
+  // Enabled node-type categories (classNodeType.index values).
   List<int> enabledTypes = [];
+  // Optional ancestor filter; empty means all classes.
+  String parentFilter = '';
   late UserSetting filterRecord;
+  late UserSetting parentFilterRecord;
   bool _isReady = false;
 
   @override
@@ -52,7 +57,28 @@ class _ClassListState extends State<ClassList> {
     }
   }
 
+  List<int> _parseEnabledTypes(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return [];
+    final typeCount = classNodeType.values.length;
+    return raw
+        .split(',')
+        .map((s) => int.tryParse(s.trim()))
+        .whereType<int>()
+        .where((i) => i >= 0 && i < typeCount)
+        .toSet()
+        .toList()
+      ..sort();
+  }
+
+  void _loadFilterSettings() {
+    filterRecord = settingsRepo.getEnabledNodeTypes();
+    enabledTypes = _parseEnabledTypes(filterRecord.stringValue);
+    parentFilterRecord = settingsRepo.getClassParentFilter();
+    parentFilter = parentFilterRecord.stringValue?.trim() ?? '';
+  }
+
   void startUp() async {
+    _loadFilterSettings();
     _loadIcons();
 
     if (!ClassRepository.isInitialized) {
@@ -67,82 +93,113 @@ class _ClassListState extends State<ClassList> {
   }
 
   void _refreshList() {
-    filterRecord = settingsRepo.getEnabledNodeTypes();
-    enabledTypes =
-        filterRecord.stringValue!.split(',').map((x) => int.parse(x)).toList();
-
-    // 2. Filter the memory cache instead of Isar
+    if (!mounted) return;
     setState(() {
-      classes = ClassRepository.getFiltered(enabledTypes);
-    });
-  }
-
-  List<Widget> buildFilterOptions() {
-    List<Widget> ret = <Widget>[
-      Text(
-        'filtered classes are accessible in search and in-class links',
-        style: TextStyle(color: Colors.grey, fontSize: 13),
-      ),
-    ];
-
-    final options = classNodeType.values.map((type) {
-      final isEnabled = enabledTypes.contains(type.index);
-
-      return ListTile(
-        title: Text(filterName[type]!), // Or use a pretty map
-        trailing: Switch(
-          value: isEnabled,
-          onChanged: (v) async {
-            if (v) {
-              enabledTypes.add(type.index);
-            } else {
-              enabledTypes.remove(type.index);
-            }
-            setState(() {
-              enabledTypes = enabledTypes;
-              // Save to repo and refresh the main list
-            });
-            settingsRepo.saveSettings(
-                filterRecord..stringValue = enabledTypes.join(','));
-            _refreshList();
-          },
-        ),
+      classes = ClassRepository.getFiltered(
+        enabledTypes,
+        parent: parentFilter.isEmpty ? null : parentFilter,
       );
     });
-    ret.addAll(options);
-
-    return ret;
   }
 
-  Future<void> showFilterDialog() async {
-    return showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) {
-          return StatefulBuilder(builder: (context, setState) {
-            return AlertDialog(
-              title: Text('Filter List Nodes'),
-              content: SingleChildScrollView(
-                child: ListBody(
-                  children: buildFilterOptions(),
-                ),
-              ),
-              actions: [
-                TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: Text("Close")),
+  List<int> get _allTypeIndices =>
+      classNodeType.values.map((e) => e.index).toList()..sort();
+
+  int get _activeFilterCount =>
+      (classNodeType.values.length - enabledTypes.length) +
+      (parentFilter.isNotEmpty ? 1 : 0);
+
+  bool get _hasActiveFilters => _activeFilterCount > 0;
+
+  void _saveCategoryFilter() {
+    filterRecord.stringValue = enabledTypes.join(',');
+    settingsRepo.saveSettings(filterRecord);
+  }
+
+  void _saveParentFilter() {
+    parentFilterRecord.stringValue = parentFilter;
+    settingsRepo.saveSettings(parentFilterRecord);
+  }
+
+  void _clearParentFilter() {
+    parentFilter = '';
+    _saveParentFilter();
+    _refreshList();
+  }
+
+  void _resetCategories() {
+    enabledTypes = _allTypeIndices;
+    _saveCategoryFilter();
+    _refreshList();
+  }
+
+  void _resetAllFilters() {
+    parentFilter = '';
+    enabledTypes = _allTypeIndices;
+    _saveParentFilter();
+    _saveCategoryFilter();
+    _refreshList();
+  }
+
+  Future<void> _openFilterScreen() async {
+    final result = await Navigator.of(context).push<ClassFilterResult>(
+      MaterialPageRoute(
+        builder: (_) => ClassFilterScreen(
+          initialEnabledTypes: enabledTypes,
+          initialParentFilter: parentFilter,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    enabledTypes = result.enabledTypes.toList()..sort();
+    parentFilter = result.parentFilter;
+    _saveCategoryFilter();
+    _saveParentFilter();
+    _refreshList();
+  }
+
+  Widget _buildActiveFiltersBar(BuildContext context) {
+    if (!_hasActiveFilters) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      color: scheme.surfaceContainerLow,
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (parentFilter.isNotEmpty)
+                  InputChip(
+                    label: Text('Inherits: $parentFilter'),
+                    onDeleted: _clearParentFilter,
+                  ),
+                if (enabledTypes.length != classNodeType.values.length)
+                  InputChip(
+                    label: Text(
+                        '${enabledTypes.length} of ${classNodeType.values.length} categories'),
+                    onDeleted: _resetCategories,
+                  ),
               ],
-            );
-          });
-        });
+            ),
+          ),
+          TextButton(
+            onPressed: _resetAllFilters,
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_isReady)
+    if (!_isReady) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return StreamBuilder(
         stream: settingsRepo.watchAllSettings(),
@@ -167,26 +224,28 @@ class _ClassListState extends State<ClassList> {
                           ? Text(
                               "Translation: " + langValue,
                               style: TextStyle(
-                                color: Colors.grey,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                                 fontSize: 13,
                               ),
                             )
-                          : SizedBox()
+                          : const SizedBox()
                     ],
                   ),
                   actions: <Widget>[
                     IconButton(
                       tooltip: 'Filter classes shown on the list',
-                      icon: Icon(Icons.filter_alt_outlined),
-                      onPressed: () {
-                        showFilterDialog();
-                      },
+                      icon: Badge(
+                        isLabelVisible: _activeFilterCount > 0,
+                        label: Text('$_activeFilterCount'),
+                        child: const Icon(Icons.filter_alt_outlined),
+                      ),
+                      onPressed: _openFilterScreen,
                     ),
                     IconButton(
                       tooltip: 'Search',
-                      icon: Icon(
-                        Icons.search,
-                      ),
+                      icon: const Icon(Icons.search),
                       onPressed: () {
                         Navigator.push(
                             context,
@@ -196,42 +255,49 @@ class _ClassListState extends State<ClassList> {
                     )
                   ],
                 ),
-                body: ListView.builder(
-                  itemCount: classes.length,
-                  itemExtent: 65,
-                  itemBuilder: (context, index) {
-                    final x = classes[index];
-                    return Card(
-                      child: Semantics(
-                        label: getSpacedClassName(x.name!),
-                        onTapHint: 'Read class detail',
-                        child: ListTile(
-                          leading: (x.svgFileName != null &&
-                                  _iconCache.containsKey(x.svgFileName))
-                              ? SvgIcon(svgContent: _iconCache[x.svgFileName]!)
-                              : const DefaultClassIcon(),
-                          title: Semantics(
-                            excludeSemantics: true,
-                            child: Text(
-                              x.name!,
-                              style: monoOptionalStyle(context),
+                body: Column(
+                  children: [
+                    _buildActiveFiltersBar(context),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: classes.length,
+                        itemBuilder: (context, index) {
+                          final x = classes[index];
+                          return Card(
+                            child: Semantics(
+                              label: getSpacedClassName(x.name!),
+                              onTapHint: 'Read class detail',
+                              child: ListTile(
+                                leading: (x.svgFileName != null &&
+                                        _iconCache.containsKey(x.svgFileName))
+                                    ? SvgIcon(
+                                        svgContent: _iconCache[x.svgFileName]!)
+                                    : const DefaultClassIcon(),
+                                title: Semantics(
+                                  excludeSemantics: true,
+                                  child: Text(
+                                    x.name!,
+                                    style: monoOptionalStyle(context),
+                                  ),
+                                ),
+                                onTap: () {
+                                  Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            ClassDetail(className: x.name!),
+                                      ));
+                                },
+                                trailing: x.nodeType == classNodeType.None
+                                    ? null
+                                    : NodeTag(classContent: x),
+                              ),
                             ),
-                          ),
-                          onTap: () {
-                            Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      ClassDetail(className: x.name!),
-                                ));
-                          },
-                          trailing: x.nodeType == classNodeType.None
-                              ? null
-                              : NodeTag(classContent: x),
-                        ),
+                          );
+                        },
                       ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
               ));
         });

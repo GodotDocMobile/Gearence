@@ -21,7 +21,7 @@ final Map<classNodeType, String> filterName = {
   classNodeType.VisualScript: "Visual Script Nodes",
   classNodeType.VisualShader: "Visual Shader Nodes",
   classNodeType.Other: "Other Nodes",
-  classNodeType.None: "None Nodes",
+  classNodeType.None: "Core / Non-Node",
 };
 
 // names for StoredValues
