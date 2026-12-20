@@ -133,10 +133,19 @@ class _ClassDetailState extends State<ClassDetail>
                 children: [
                   Flexible(
                     child: Semantics(
-                        label: getSpacedClassName(widget.className),
-                        child: ExcludeSemantics(
-                            child: Text(widget.className,
-                                overflow: TextOverflow.ellipsis))),
+                      label: getSpacedClassName(widget.className),
+                      child: ExcludeSemantics(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            widget.className,
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   if (classContent.nodeType != classNodeType.None) ...[
                     const SizedBox(width: 8),

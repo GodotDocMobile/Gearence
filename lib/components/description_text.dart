@@ -24,13 +24,15 @@ class DescriptionText extends StatefulWidget {
   final String className;
   final String content;
   final DescriptionUsedBy descriptionUsedBy;
+  final TextStyle? baseStyle;
 
-  DescriptionText({
-    Key? key,
+  const DescriptionText({
+    super.key,
     required this.className,
     required this.content,
     this.descriptionUsedBy = DescriptionUsedBy.Normal,
-  }) : super(key: key);
+    this.baseStyle,
+  });
 
   @override
   State<DescriptionText> createState() => _DescriptionTextState();
@@ -62,7 +64,7 @@ class _DescriptionTextState extends State<DescriptionText> {
     final docIsar = GetIt.I<Isar>(instanceName: MetadataKeys.docsIsarKey);
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseBody = scaledTextStyle(context);
+    final baseBody = widget.baseStyle ?? scaledTextStyle(context);
     final List<InlineSpan> rtn = [];
 
     parsed.forEach((element) {
@@ -95,7 +97,9 @@ class _DescriptionTextState extends State<DescriptionText> {
                     style: monoOptionalStyle(
                       context,
                       baseStyle: baseBody.copyWith(
-                          fontSize: 12, color: scheme.primary),
+                        fontSize: (baseBody.fontSize ?? 14) - 2,
+                        color: scheme.primary,
+                      ),
                     ),
                   ),
                   onTap: () {
@@ -314,7 +318,7 @@ class _DescriptionTextState extends State<DescriptionText> {
                         style: monoOptionalStyle(
                           context,
                           baseStyle: baseBody.copyWith(
-                            fontSize: 12,
+                            fontSize: (baseBody.fontSize ?? 14) - 2,
                             fontFeatures: const [FontFeature.tabularFigures()],
                             color: scheme.primary,
                           ),
@@ -368,7 +372,7 @@ class _DescriptionTextState extends State<DescriptionText> {
       label: hintText,
       child: Text.rich(
         TextSpan(
-          style: scaledTextStyle(context),
+          style: widget.baseStyle ?? scaledTextStyle(context),
           children: rendered,
         ),
         textScaler: MediaQuery.textScalerOf(context),

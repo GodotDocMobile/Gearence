@@ -6,6 +6,7 @@ import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
+import 'package:godotclassreference/theme/themes.dart';
 import 'package:isar_plus/isar_plus.dart';
 
 class ClassInfo extends StatefulWidget {
@@ -200,9 +201,11 @@ class _ClassInfoState extends State<ClassInfo>
           section(
             translationCache[UIInfoKeys.briefDescription] ??
                 UIInfoKeys.briefDescription,
-            Text(
-              briefDescription,
-              style: TextStyle(
+            DescriptionText(
+              className: content.name!,
+              content: briefDescription,
+              descriptionUsedBy: DescriptionUsedBy.BriefDescription,
+              baseStyle: scaledTextStyle(context).copyWith(
                 fontSize: 16,
                 height: 1.4,
                 fontWeight: FontWeight.w500,
