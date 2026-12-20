@@ -65,8 +65,8 @@ class DescriptionText extends StatelessWidget {
                   child: Text(
                     name + (tag == 'method' ? '()' : ''),
                     style: monoOptionalStyle(context,
-                        baseStyle: scaledTextStyle(context)
-                            .copyWith(color: godotColor)),
+                        baseStyle: scaledTextStyle(context).copyWith(
+                            color: Theme.of(context).colorScheme.primary)),
                   ),
                   onTap: () {
                     TapEventArg args = TapEventArg(
@@ -248,7 +248,7 @@ class DescriptionText extends StatelessWidget {
                         style: monoOptionalStyle(context,
                             baseStyle: scaledTextStyle(context).copyWith(
                                 fontFeatures: [FontFeature.tabularFigures()],
-                                color: godotColor)),
+                                color: Theme.of(context).colorScheme.primary)),
                       ),
                     ),
                     onTap: () {
@@ -266,7 +266,7 @@ class DescriptionText extends StatelessWidget {
             // else if (tag.startsWith('annotation')) {
             //   rtn.add(TextSpan(
             //     text: name,
-            //     style: scaledTextStyle(context).copyWith(color: godotColor),
+            //     style: scaledTextStyle(context).copyWith(color: Theme.of(context).colorScheme.primary),
             //   ));
             // }
             else {

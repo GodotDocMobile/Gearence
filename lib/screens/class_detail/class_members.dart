@@ -129,7 +129,7 @@ class _ClassMembersState extends State<ClassMembers>
             title: Text(
               m.name ?? '',
               style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 25)),
+                  baseStyle: const TextStyle(fontSize: 20)),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,7 +179,7 @@ class _ClassMembersState extends State<ClassMembers>
               ],
             ),
           ),
-          const Divider(color: Colors.blueGrey),
+          const Divider(),
         ],
       ),
     );

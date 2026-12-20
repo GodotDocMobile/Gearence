@@ -121,7 +121,7 @@ class _ClassMethodsState extends State<ClassMethods>
               m.name ?? '',
               softWrap: true,
               style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 25)),
+                  baseStyle: const TextStyle(fontSize: 20)),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +150,7 @@ class _ClassMethodsState extends State<ClassMethods>
               ],
             ),
           ),
-          const Divider(color: Colors.blueGrey)
+          const Divider()
         ],
       ),
     );

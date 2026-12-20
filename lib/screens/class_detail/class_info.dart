@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:godotclassreference/components/description_text.dart';
+import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
-import 'package:godotclassreference/theme/default.dart';
 import 'package:isar_plus/isar_plus.dart';
 
 class ClassInfo extends StatefulWidget {
@@ -20,20 +20,20 @@ class ClassInfo extends StatefulWidget {
 class _ClassInfoState extends State<ClassInfo>
     with AutomaticKeepAliveClientMixin {
   Map<String, String> translationCache = {};
-
-  String childClasses = '';
+  List<String> childClassNames = [];
+  bool _showAllInheritedBy = false;
 
   @override
   void initState() {
     super.initState();
-    childClasses = GetIt.I<Isar>(instanceName: MetadataKeys.docsIsarKey)
+    childClassNames = GetIt.I<Isar>(instanceName: MetadataKeys.docsIsarKey)
         .classContents
         .where()
         .inheritsEqualTo(widget.clsContent!.name)
         .findAll()
-        .map((c) => '[' + c.name! + ']')
+        .map((c) => c.name!)
         .toList()
-        .join(' , ');
+      ..sort();
     if (mounted) _prepareData();
   }
 
@@ -50,6 +50,7 @@ class _ClassInfoState extends State<ClassInfo>
           UIInfoKeys.demos,
           UIInfoKeys.tutorials
         ]));
+    if (!mounted) return;
     setState(() {
       translationCache = translateResult;
     });
@@ -58,148 +59,176 @@ class _ClassInfoState extends State<ClassInfo>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final scheme = Theme.of(context).colorScheme;
+    final content = widget.clsContent!;
+    final briefDescription = translationCache[content.briefDescription] ??
+        content.briefDescription ??
+        '';
+    final description =
+        translationCache[content.description] ?? content.description ?? '';
+    final demos = content.demos ?? '';
+    final tutorials = content.tutorials ?? '';
+    final visibleChildren = _showAllInheritedBy
+        ? childClassNames
+        : childClassNames.take(8).toList();
+
+    Widget sectionLabel(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+            ),
+          ),
+        );
+
+    Widget section(String title, Widget child) => Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              sectionLabel(title),
+              child,
+            ],
+          ),
+        );
+
+    Widget metaChip(String label, String value) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label,
+                  style:
+                      TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+              const SizedBox(width: 6),
+              Text(value,
+                  style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
+            ],
+          ),
+        );
+
     return ListView(
-      padding: EdgeInsets.all(10),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
-        //inherit chain
-        ExcludeSemantics(
-          child: Text(
+        if (content.version != null || content.category != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (content.version != null)
+                  metaChip(
+                      translationCache[UIInfoKeys.version] ??
+                          UIInfoKeys.version,
+                      content.version!),
+                if (content.category != null)
+                  metaChip(
+                      translationCache[UIInfoKeys.category] ??
+                          UIInfoKeys.category,
+                      content.category!),
+              ],
+            ),
+          ),
+        if (content.inheritChain != null &&
+            content.inheritChain!.trim().isNotEmpty)
+          section(
             translationCache[UIInfoKeys.inherits] ?? UIInfoKeys.inherits,
-            style: TextStyle(color: Colors.grey),
+            DescriptionText(
+              className: content.name!,
+              content: content.inheritChain!,
+              descriptionUsedBy: DescriptionUsedBy.Inherits,
+            ),
           ),
-        ),
-        DescriptionText(
-          className: widget.clsContent!.name!,
-          content: widget.clsContent!.inheritChain == null
-              ? ''
-              : widget.clsContent!.inheritChain!,
-          descriptionUsedBy: DescriptionUsedBy.Inherits,
-          // onLinkTap: onLinkTap,
-        ),
-        SizedBox(
-          height: 10,
-        ),
-
-        //child classes
-        ExcludeSemantics(
-          child: Text(
-            translationCache[UIInfoKeys.inheritedBy] ?? UIInfoKeys.inheritedBy,
-            style: TextStyle(color: Colors.grey),
+        if (childClassNames.isNotEmpty)
+          section(
+            "${translationCache[UIInfoKeys.inheritedBy] ?? UIInfoKeys.inheritedBy} (${childClassNames.length})",
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: visibleChildren
+                      .map((name) => Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: LinkText(text: name),
+                          ))
+                      .toList(),
+                ),
+                if (childClassNames.length > 8)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _showAllInheritedBy = !_showAllInheritedBy;
+                        });
+                      },
+                      child: Text(_showAllInheritedBy
+                          ? 'Show less'
+                          : 'Show all ${childClassNames.length}'),
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ),
-        DescriptionText(
-          className: widget.clsContent!.name!,
-          content: childClasses,
-          descriptionUsedBy: DescriptionUsedBy.ChildClasses,
-          // onLinkTap: onLinkTap,
-        ),
-        SizedBox(
-          height: 10,
-        ),
-
-        //brief_description
-        ExcludeSemantics(
-          child: Text(
-            // 'Brief Description:',
+        if (briefDescription.trim().isNotEmpty)
+          section(
             translationCache[UIInfoKeys.briefDescription] ??
                 UIInfoKeys.briefDescription,
-            style: TextStyle(color: Colors.grey),
+            Text(
+              briefDescription,
+              style: TextStyle(
+                fontSize: 16,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+                color: scheme.onSurface,
+              ),
+            ),
           ),
-        ),
-        DescriptionText(
-          className: widget.clsContent!.name!,
-          content: translationCache[widget.clsContent!.briefDescription] ??
-              widget.clsContent!.briefDescription!,
-          descriptionUsedBy: DescriptionUsedBy.BriefDescription,
-          // onLinkTap: onLinkTap,
-        ),
-        SizedBox(
-          height: 10,
-        ),
-
-        //version
-        (widget.clsContent!.version == null
-            ? SizedBox()
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    // 'Version:',
-                    translationCache[UIInfoKeys.version] ?? UIInfoKeys.version,
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  Padding(
-                      padding: EdgeInsets.fromLTRB(10, 4, 0, 0),
-                      child: Text(widget.clsContent!.version!)),
-                ],
-              )),
-        SizedBox(
-          height: 10,
-        ),
-
-        //category
-        (widget.clsContent!.category == null
-            ? SizedBox()
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    // 'Category:',
-                    translationCache[UIInfoKeys.category] ??
-                        UIInfoKeys.category,
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  Padding(
-                      padding: EdgeInsets.fromLTRB(10, 4, 0, 0),
-                      child: Text(widget.clsContent!.category!)),
-                  SizedBox(
-                    height: 10,
-                  ),
-                ],
-              )),
-
-        //description
-        ExcludeSemantics(
-          child: Text(
-            '${translationCache[UIInfoKeys.description] ?? UIInfoKeys.description}:',
-            style: TextStyle(color: Colors.grey),
+        if (description.trim().isNotEmpty)
+          section(
+            translationCache[UIInfoKeys.description] ?? UIInfoKeys.description,
+            DescriptionText(
+              className: content.name!,
+              content: description,
+              descriptionUsedBy: DescriptionUsedBy.Description,
+            ),
           ),
-        ),
-        DescriptionText(
-          className: widget.clsContent!.name!,
-          content: translationCache[widget.clsContent!.description!] ??
-              widget.clsContent!.description!,
-          descriptionUsedBy: DescriptionUsedBy.Description,
-          // onLinkTap: onLinkTap,
-        ),
-
-        //tutorials
-        widget.clsContent!.demos != null && widget.clsContent!.demos!.length > 0
-            ? Column(
-                children: [
-                  Text(
-                    // 'Demos:',
-                    translationCache[UIInfoKeys.demos] ?? UIInfoKeys.demos,
-                    style: fieldNames,
-                  ),
-                  Text(widget.clsContent!.demos!)
-                ],
-              )
-            : Container(),
-        SizedBox(
-          height: 10,
-        ),
-
-        //demos
-        widget.clsContent!.demos != null && widget.clsContent!.demos!.length > 0
-            ? Column(
-                children: [
-                  Text(translationCache[UIInfoKeys.tutorials] ??
-                      UIInfoKeys.tutorials),
-                  Text(widget.clsContent!.tutorials!)
-                ],
-              )
-            : Container(),
+        if (demos.trim().isNotEmpty)
+          section(
+            translationCache[UIInfoKeys.demos] ?? UIInfoKeys.demos,
+            Text(demos),
+          ),
+        if (tutorials.trim().isNotEmpty)
+          section(
+            translationCache[UIInfoKeys.tutorials] ?? UIInfoKeys.tutorials,
+            Text(tutorials),
+          ),
       ],
     );
   }

@@ -117,7 +117,8 @@ class _ClassConstantsState extends State<ClassConstants>
           ListTile(
             title: Text(
               c.name ?? '',
-              style: monoOptionalStyle(context),
+              style: monoOptionalStyle(context,
+                  baseStyle: const TextStyle(fontSize: 20)),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +142,7 @@ class _ClassConstantsState extends State<ClassConstants>
               ],
             ),
           ),
-          const Divider(color: Colors.blueGrey)
+          const Divider()
         ],
       ),
     );

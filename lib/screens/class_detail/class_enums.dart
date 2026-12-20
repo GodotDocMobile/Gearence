@@ -53,7 +53,7 @@ class _ClassEnumsState extends State<ClassEnums>
 
   void _prepareData() async {
     if (widget.clsContent.constants.isEmpty) return;
-    
+
     final Map<String, List<Constant>> groups = {};
     final List<EnumDisplayItem> flattened = [];
     final List<String> translationKeys = [];
@@ -173,7 +173,6 @@ class _ClassEnumsState extends State<ClassEnums>
         ),
         Divider(
           indent: appendDivider ? 0 : 50,
-          color: appendDivider ? Colors.blueGrey : null,
         ),
       ],
     );

@@ -16,6 +16,7 @@ import 'package:godotclassreference/screens/class_detail/class_members.dart';
 import 'package:godotclassreference/screens/class_detail/class_methods.dart';
 import 'package:godotclassreference/screens/class_detail/class_signals.dart';
 import 'package:godotclassreference/screens/class_detail/class_theme_items.dart';
+import 'package:godotclassreference/components/node_tag.dart';
 
 class ClassDetail extends StatefulWidget {
   final String className;
@@ -112,29 +113,33 @@ class _ClassDetailState extends State<ClassDetail>
     }
   }
 
-  Widget itemCountContainer(int itemCount) {
-    return Row(
-      children: [
-        Container(
-          margin: const EdgeInsets.all(10.0),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.all(Radius.circular(3)),
-          ),
-          child: Center(
-            child: Text(
-              " " + itemCount.toString() + " ",
-              style: const TextStyle(color: Colors.black),
-            ),
-          ),
+  Widget itemCountContainer(BuildContext context, int itemCount) {
+    final scheme = Theme.of(context).colorScheme;
+    final isEmpty = itemCount == 0;
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: isEmpty
+            ? scheme.surfaceContainerHighest
+            : scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        itemCount.toString(),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color:
+              isEmpty ? scheme.onSurfaceVariant : scheme.onSecondaryContainer,
         ),
-      ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     return BlocListener<TapEventBloc, TapEventArg>(
       bloc: blocs.tapEventBloc,
       listenWhen: (previous, current) =>
@@ -147,23 +152,37 @@ class _ClassDetailState extends State<ClassDetail>
           data: scaledMediaQueryData(context),
           child: Scaffold(
             appBar: AppBar(
-              title: Semantics(
-                  label: getSpacedClassName(widget.className),
-                  child: ExcludeSemantics(child: Text(widget.className))),
+              title: Row(
+                children: [
+                  Flexible(
+                    child: Semantics(
+                        label: getSpacedClassName(widget.className),
+                        child: ExcludeSemantics(
+                            child: Text(widget.className,
+                                overflow: TextOverflow.ellipsis))),
+                  ),
+                  if (classContent.nodeType != classNodeType.None) ...[
+                    const SizedBox(width: 8),
+                    NodeTag(classContent: classContent),
+                  ],
+                ],
+              ),
               bottom: TabBar(
-                indicatorColor: isDark
-                    ? Theme.of(context).colorScheme.secondary
-                    : Colors.white,
+                indicatorColor: scheme.primary,
+                labelColor: scheme.primary,
+                unselectedLabelColor: scheme.onSurfaceVariant,
+                dividerColor: scheme.outlineVariant,
+                indicatorSize: TabBarIndicatorSize.label,
                 controller: tabController,
                 isScrollable: true,
                 tabs: _tabs.map((f) {
                   return Tab(
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(f.title!),
-                        f.showCnt
-                            ? itemCountContainer(f.itemCount!)
-                            : SizedBox(),
+                        if (f.showCnt)
+                          itemCountContainer(context, f.itemCount ?? 0),
                       ],
                     ),
                   );
@@ -204,32 +223,15 @@ class ClassTab {
 
 List<ClassTab> getClassTabs(ClassContent clsContent, BuildContext context,
     Map<String, String> _translationCache) {
-  var _tabs = <ClassTab>[
+  // Keep the core tabs (and their order) stable across all classes so inherited
+  // navigation and zero-content parent links always have a destination.
+  return <ClassTab>[
     ClassTab(
       PropertyType.Class,
       title: _translationCache[UIInfoKeys.info] ?? UIInfoKeys.info,
       child: ClassInfo(
         clsContent: clsContent,
       ),
-    ),
-    ClassTab(
-      PropertyType.Enum,
-      title:
-          _translationCache[UIInfoKeys.enumerations] ?? UIInfoKeys.enumerations,
-      child: ClassEnums(
-        clsContent: clsContent,
-      ),
-      showCnt: true,
-      itemCount: clsContent.constants.where((w) => w.enumValue != null).length,
-    ),
-    ClassTab(
-      PropertyType.Constant,
-      title: _translationCache[UIInfoKeys.constants] ?? UIInfoKeys.constants,
-      child: ClassConstants(
-        clsContent: clsContent,
-      ),
-      showCnt: true,
-      itemCount: clsContent.constants.where((w) => w.enumValue == null).length,
     ),
     ClassTab(
       PropertyType.Property,
@@ -257,26 +259,37 @@ List<ClassTab> getClassTabs(ClassContent clsContent, BuildContext context,
       ),
       showCnt: true,
       itemCount: clsContent.signals.length,
-    )
-  ];
-
-  if (clsContent.themeItems.length > 0) {
-    _tabs.add(
-      ClassTab(
-        PropertyType.ThemeItem,
-        title: _translationCache[UIInfoKeys.themeProperties] ??
-            UIInfoKeys.themeProperties,
-        child: ClassThemeItems(
-          clsContent: clsContent,
-        ),
-        showCnt: true,
-        itemCount: clsContent.themeItems.length,
+    ),
+    ClassTab(
+      PropertyType.Enum,
+      title:
+          _translationCache[UIInfoKeys.enumerations] ?? UIInfoKeys.enumerations,
+      child: ClassEnums(
+        clsContent: clsContent,
       ),
-    );
-  }
-
-  if (clsContent.annotations.length > 0) {
-    _tabs.add(ClassTab(
+      showCnt: true,
+      itemCount: clsContent.constants.where((w) => w.enumValue != null).length,
+    ),
+    ClassTab(
+      PropertyType.Constant,
+      title: _translationCache[UIInfoKeys.constants] ?? UIInfoKeys.constants,
+      child: ClassConstants(
+        clsContent: clsContent,
+      ),
+      showCnt: true,
+      itemCount: clsContent.constants.where((w) => w.enumValue == null).length,
+    ),
+    ClassTab(
+      PropertyType.ThemeItem,
+      title: _translationCache[UIInfoKeys.themeProperties] ??
+          UIInfoKeys.themeProperties,
+      child: ClassThemeItems(
+        clsContent: clsContent,
+      ),
+      showCnt: true,
+      itemCount: clsContent.themeItems.length,
+    ),
+    ClassTab(
       PropertyType.Annotation,
       title:
           _translationCache[UIInfoKeys.annotations] ?? UIInfoKeys.annotations,
@@ -285,8 +298,6 @@ List<ClassTab> getClassTabs(ClassContent clsContent, BuildContext context,
       ),
       showCnt: true,
       itemCount: clsContent.annotations.length,
-    ));
-  }
-
-  return _tabs;
+    ),
+  ];
 }

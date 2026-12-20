@@ -119,7 +119,7 @@ class _ClassSignalsState extends State<ClassSignals>
             title: Text(
               s.name ?? '',
               style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 25)),
+                  baseStyle: const TextStyle(fontSize: 20)),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +154,7 @@ class _ClassSignalsState extends State<ClassSignals>
               ],
             ),
           ),
-          const Divider(color: Colors.blueGrey),
+          const Divider(),
         ],
       ),
     );

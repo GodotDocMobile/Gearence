@@ -117,7 +117,7 @@ class _ClassAnnotationsState extends State<ClassAnnotations>
               m.name ?? '',
               softWrap: true,
               style: monoOptionalStyle(context,
-                  baseStyle: const TextStyle(fontSize: 25)),
+                  baseStyle: const TextStyle(fontSize: 20)),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +143,7 @@ class _ClassAnnotationsState extends State<ClassAnnotations>
               ],
             ),
           ),
-          const Divider(color: Colors.blueGrey)
+          const Divider()
         ],
       ),
     );

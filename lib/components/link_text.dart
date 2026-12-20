@@ -5,7 +5,6 @@ import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:godotclassreference/theme/themes.dart';
-import 'package:godotclassreference/constants/colors.dart';
 import 'package:isar_plus/isar_plus.dart';
 
 class LinkText extends StatelessWidget {
@@ -30,7 +29,7 @@ class LinkText extends StatelessWidget {
                 context,
                 baseStyle: TextStyle(
                   fontSize: 15,
-                  color: godotColor,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
