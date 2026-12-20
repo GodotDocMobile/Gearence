@@ -10,7 +10,6 @@ import 'package:intl/intl.dart';
 import 'package:isar_plus/isar_plus.dart';
 import 'package:path/path.dart';
 
-import 'download_isar_plus_lib.dart';
 import 'fetch_isar.dart';
 import 'package_document/process_translations.dart';
 import 'package_document/process_xml.dart';
@@ -61,10 +60,7 @@ void main(List<String> arguments) async {
     outputDir.createSync();
   }
 
-  if (!File('./libisar.so').existsSync()) {
-    await downloadIsarPlusLinux(version: '1.2.2', targetPath: '.');
-  }
-  await Isar.initialize("./libisar.so");
+  await _initializeIsar();
 
   final Directory godotRepoDir = Directory(godotPath);
   if (!godotRepoDir.existsSync()) {
@@ -176,6 +172,60 @@ void main(List<String> arguments) async {
       .writeAsString(const JsonEncoder.withIndent('  ').convert(distManifest));
 
   print("dist.json generated successfully at ${distFile.path}");
+}
+
+Future<void> _initializeIsar() async {
+  final sep = Platform.pathSeparator;
+  final candidates = <String>[];
+
+  // Prefer the native library bundled with isar_plus_flutter_libs so the
+  // ABI always matches the resolved isar_plus package version.
+  final configCandidates = <File>[
+    File('.dart_tool${sep}package_config.json'),
+    File('tools${sep}.dart_tool${sep}package_config.json'),
+  ];
+  for (final configFile in configCandidates) {
+    if (!configFile.existsSync()) continue;
+    try {
+      final packageConfig =
+          jsonDecode(configFile.readAsStringSync()) as Map<String, dynamic>;
+      final packages =
+          (packageConfig['packages'] as List).cast<Map<String, dynamic>>();
+      final matches =
+          packages.where((pkg) => pkg['name'] == 'isar_plus_flutter_libs');
+      if (matches.isEmpty) continue;
+      final rootUri = configFile.parent.uri
+          .resolveUri(Uri.parse(matches.first['rootUri'] as String));
+      final rootPath = rootUri.toFilePath();
+      final root = rootPath.endsWith(sep) ? rootPath : '$rootPath$sep';
+      if (Platform.isLinux) {
+        candidates.add('${root}linux${sep}libisar_plus.so');
+      } else if (Platform.isWindows) {
+        candidates.add('${root}windows${sep}isar_plus.dll');
+      }
+    } catch (_) {
+      // Try the next package config or fall back to local libraries.
+    }
+  }
+
+  candidates.addAll(['libisar_plus.so', 'libisar.so']);
+
+  Object? lastError;
+  for (final candidate in candidates) {
+    if (candidate.contains(sep) && !File(candidate).existsSync()) continue;
+    try {
+      await Isar.initialize(candidate);
+      print('Using Isar native library: $candidate');
+      return;
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw StateError(
+    'Could not locate a compatible Isar native library. '
+    'Make sure isar_plus_flutter_libs is installed or provide libisar.so. '
+    'Last error: $lastError',
+  );
 }
 
 Future<void> processGodotVersion(

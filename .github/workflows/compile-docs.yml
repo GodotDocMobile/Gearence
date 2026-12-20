@@ -1,0 +1,102 @@
+name: Compile Docs and Upload to R2
+
+on:
+  schedule:
+    # Weekly on Monday 03:15 UTC
+    - cron: '15 3 * * 1'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [content_updated]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compile-docs
+  cancel-in-progress: false
+
+jobs:
+  compile-docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Gearence
+        uses: actions/checkout@v4
+
+      - name: Checkout Godot Engine
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          path: godot_repo
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+          cache-key: flutter-:os:-:channel:-:version:-:arch:-:hash
+          cache-path: ${{ runner.tool_cache }}/flutter
+
+      - name: Install Dependencies
+        run: |
+          flutter pub get
+          flutter pub get -C tools/
+
+      - name: Compile Documentation Isar Files
+        run: |
+          dart run tools/package_document.dart \
+            --godot_path godot_repo \
+            --output assets \
+            --dist
+
+      - name: Upload Assets to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: true
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+          # Upload binaries and config first, then publish dist.json last so
+          # clients never see a manifest referencing missing files.
+          shopt -s nullglob
+          isar_files=(assets/godot_*.isar)
+          if [ ${#isar_files[@]} -eq 0 ]; then
+            echo "No Isar files were generated." >&2
+            exit 1
+          fi
+
+          for file in "${isar_files[@]}"; do
+            name="$(basename "$file")"
+            aws s3 cp "$file" "s3://${R2_BUCKET}/${name}" \
+              --endpoint-url "$ENDPOINT" \
+              --content-type "application/octet-stream" \
+              --cache-control "public, max-age=3600" \
+              --only-show-errors
+          done
+
+          aws s3 cp assets/config.json "s3://${R2_BUCKET}/config.json" \
+            --endpoint-url "$ENDPOINT" \
+            --content-type "application/json" \
+            --cache-control "no-cache" \
+            --only-show-errors
+
+          aws s3 cp assets/dist.json "s3://${R2_BUCKET}/dist.json" \
+            --endpoint-url "$ENDPOINT" \
+            --content-type "application/json" \
+            --cache-control "no-cache" \
+            --only-show-errors
+
+          echo "Uploaded ${#isar_files[@]} Isar databases to R2."
+
+      - name: Verify Public Manifest
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 \
+            https://dist.gearence.com/dist.json > /dev/null
+          echo "Public manifest is reachable."

@@ -2,7 +2,7 @@
 
 **Gearence** is a high-performance, third-party mobile documentation reader for the **Godot Engine**. Built for developers who need instant access to class references on the go, it provides a native, buttery-smooth experience even on resource-constrained hardware.
 
-**[Download on Google Play](https://play.google.com/store/apps/details?id=com.fengjiongmax.godotclassreference)** | **[Download on AppStore](https://apps.apple.com/qa/app/godot-class-reference/id1523486419)** | **[Official Website](https://godotdocmobile.github.io/)**
+**[Download on Google Play](https://play.google.com/store/apps/details?id=com.fengjiongmax.godotclassreference)** | **[Download on AppStore](https://apps.apple.com/qa/app/godot-class-reference/id1523486419)** | **[Official Website](https://gearence.com/)**
 
 ---
 

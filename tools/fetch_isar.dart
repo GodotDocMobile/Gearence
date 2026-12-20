@@ -6,8 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart';
 
-final serverAddr = 'https://godotdocmobile.github.io';
-final downloadBaseFolder = '$serverAddr/dist-assets';
+final serverAddr = 'https://dist.gearence.com';
+final downloadBaseFolder = serverAddr;
+
 void main(List<String> arguments) async {
   var parser = ArgParser()
     ..addFlag('help', abbr: 'h', negatable: false, help: 'Show usage')
@@ -30,7 +31,8 @@ void main(List<String> arguments) async {
   try {
     // 1. Fetch the Manifest first
     print("Fetching dist.json...");
-    final distResponse = await http.get(Uri.parse('$downloadBaseFolder/dist.json'));
+    final distResponse =
+        await http.get(Uri.parse('$downloadBaseFolder/dist.json'));
     if (distResponse.statusCode != 200) throw "Failed to fetch dist.json";
 
     final dist = jsonDecode(distResponse.body) as Map<String, dynamic>;

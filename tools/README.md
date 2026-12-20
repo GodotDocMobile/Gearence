@@ -12,8 +12,8 @@ There are two workflows:
 ## Prerequisites
 
 - Flutter/Dart SDK (Dart 3).
-- Network access (for fetching precompiled files or downloading the Isar native library).
-- For building databases: Linux x64 with a local **Godot Engine** git checkout.
+- Network access (for fetching precompiled files).
+- For building databases: Linux/Windows with a local **Godot Engine** git checkout (CI uses Ubuntu).
 - Install tool dependencies from the repository root:
 
 ```bash
@@ -29,11 +29,11 @@ cd Gearence/tools
 flutter pub get
 ```
 
-The build script requires `libisar.so` (Isar's native Linux x64 library). If it is
-missing from the current working directory, `package_document.dart` downloads it
-automatically with `download_isar_plus_lib.dart` and places it at `./libisar.so`.
-For offline builds, place a Linux x64 `libisar.so` in the directory you run the
-script from (`tools/` or the repository root).
+The build script requires the native Isar library. It automatically uses the
+library bundled with the `isar_plus_flutter_libs` package (Linux
+`libisar_plus.so` / Windows `isar_plus.dll`), so its ABI always matches the
+resolved `isar_plus` version. If no bundled library is found, it falls back to
+`libisar_plus.so` / `libisar.so` in the current working directory.
 
 ---
 
@@ -50,7 +50,7 @@ dart run tools/fetch_isar.dart --output assets/
 This downloads the manifest from:
 
 ```text
-https://godotdocmobile.github.io/dist-assets/dist.json
+https://dist.gearence.com/dist.json
 ```
 
 and syncs:
@@ -60,7 +60,8 @@ and syncs:
 
 Files are only downloaded when missing or when their local SHA-256 differs from
 the manifest. Every download is verified against the manifest SHA-256 before
-being written.
+being written. The manifest and all database files are served from
+`https://dist.gearence.com/` (Cloudflare R2).
 
 ### Options
 
@@ -151,7 +152,7 @@ After all versions finish, it removes the temporary database and writes:
 - `config.json` — documentation update date and translation locales per branch.
 - `dist.json` (only with `--dist`) — manifest of all generated files with
   SHA-256 checksums, sizes, and download URLs under
-  `https://godotdocmobile.github.io/dist-assets/`.
+  `https://dist.gearence.com/`.
 
 ### Output
 
@@ -170,44 +171,38 @@ assets/
 
 ## Publishing precompiled assets
 
-The docs publishing workflow lives in the
-[`GodotDocMobile.github.io`](https://github.com/GodotDocMobile/GodotDocMobile.github.io)
-repository at `.github/workflows/build-and-deploy.yml`.
+The docs compile workflow lives in this repository at
+`.github/workflows/compile-docs.yml`. It runs weekly (Mondays at 03:15 UTC) and
+can also be started manually or via a `content_updated` repository dispatch.
 
-It runs weekly (Mondays at 03:15 UTC) and on pushes/manual dispatch:
+It:
 
-1. Checks out the Pages repo, this app repo, and `godotengine/godot`.
-2. Runs `tools/package_document.dart --godot_path ../godot_repo --output assets --dist`.
-3. Moves the generated `assets/` directory to `static/dist-assets/`.
-4. Builds and deploys the SvelteKit site to GitHub Pages.
+1. Checks out this repository and `godotengine/godot`.
+2. Runs `tools/package_document.dart --godot_path godot_repo --output assets --dist`.
+3. Uploads the generated `godot_*.isar` files and `config.json` to a Cloudflare
+   R2 bucket, then uploads `dist.json` last so clients never see a manifest
+   pointing at missing files.
+4. Verifies that `https://dist.gearence.com/dist.json` is publicly reachable.
 
-The published files are served from:
+Required GitHub Actions repository secrets:
 
-```text
-https://godotdocmobile.github.io/dist-assets/
-```
+| Secret | Description |
+| --- | --- |
+| `R2_ACCOUNT_ID` | Cloudflare account ID |
+| `R2_ACCESS_KEY_ID` | R2 API token access key ID |
+| `R2_SECRET_ACCESS_KEY` | R2 API token secret access key |
+| `R2_BUCKET` | R2 bucket name (e.g. `gearence-dist-assets`) |
 
-`tools/fetch_isar.dart` reads that directory's `dist.json` to sync local
-databases.
-
----
-
-## Helper: `download_isar_plus_lib.dart`
-
-Contains `downloadIsarPlusLinux(version: ..., targetPath: ...)`, which downloads
-the Linux x64 Isar Plus native library from
-[`ahmtydn/isar_plus`](https://github.com/ahmtydn/isar_plus) releases and saves
-it as `libisar.so` with executable permissions. `package_document.dart` calls it
-automatically when `libisar.so` is missing.
-
----
+The bucket is exposed at `https://dist.gearence.com` via a Cloudflare R2 custom
+domain. `tools/fetch_isar.dart` reads the published `dist.json` from there to
+sync local databases.
 
 ## Troubleshooting
 
-- **`libisar.so` missing / wrong platform**: `package_document.dart` downloads
-  the Linux x64 library automatically. On other platforms or offline machines,
-  provide a compatible Isar native library as `libisar.so` in the working
-  directory.
+- **Native Isar library missing / wrong platform**: `package_document.dart`
+  uses the library bundled with `isar_plus_flutter_libs` for Linux/Windows.
+  On other platforms or offline machines, provide a compatible Isar native
+  library as `libisar_plus.so` or `libisar.so` in the working directory.
 - **Some versions skipped**: the corresponding branch was not found in the
   Godot checkout. Fetch all remote branches (see Requirements above) or check
   the branch name against `godotVersions`.
@@ -215,7 +210,8 @@ automatically when `libisar.so` is missing.
   version branch. Use a dedicated clone.
 - **Precompiled download fails or has a bad hash**: `fetch_isar.dart` verifies
   SHA-256 before writing and refuses mismatched downloads. Retry, or use
-  `--force` to redownload everything.
+  `--force` to redownload everything. The manifest is served from
+  `https://dist.gearence.com/dist.json`.
 - **App still shows old docs after replacing `assets/`**: the app copies a
   bundled `.isar` file into its documents directory when the file is missing or
   the app build number is newer. Bump the build number or clear the app's data
