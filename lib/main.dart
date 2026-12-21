@@ -114,8 +114,10 @@ class _GCRAppState extends State<GCRApp> {
           Locale appLocale = Locale('en');
           List<Locale> supportedLocales = [Locale('en')];
           if (hasTranslation) {
-            final translations = storedValues
-                .configContent.branchTranslations[version.stringValue!]!
+            final translations = (storedValues
+                        .configContent
+                        .branchTranslations[version.stringValue!] ??
+                    const <String>[])
                 .where((t) => t != 'en')
                 .toSet();
             if (translations.contains(translation.stringValue!)) {

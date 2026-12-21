@@ -48,3 +48,6 @@ dist/
 libisar.so
 *.isar
 assets/*.json
+
+# Locally generated App Store Connect screenshots
+/screenshots/app_store_connect/

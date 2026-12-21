@@ -283,44 +283,47 @@ class _ClassFilterScreenState extends State<ClassFilterScreen> {
                       );
                       final isEnabled = _enabledTypes.contains(type.index);
 
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
                           color: scheme.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: scheme.outlineVariant),
-                        ),
-                        child: SwitchListTile(
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 12),
-                          title: Text(
-                            filterName[type]!,
-                            style: TextStyle(
-                              color: isAvailable
-                                  ? scheme.onSurface
-                                  : scheme.onSurfaceVariant
-                                      .withValues(alpha: 0.55),
-                            ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: scheme.outlineVariant),
                           ),
-                          subtitle: Text(
-                            isAvailable ? '$count classes' : 'No classes',
-                            style: TextStyle(
-                              color: scheme.onSurfaceVariant
-                                  .withValues(alpha: isAvailable ? 1 : 0.7),
+                          clipBehavior: Clip.antiAlias,
+                          child: SwitchListTile(
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                            title: Text(
+                              filterName[type]!,
+                              style: TextStyle(
+                                color: isAvailable
+                                    ? scheme.onSurface
+                                    : scheme.onSurfaceVariant
+                                        .withValues(alpha: 0.55),
+                              ),
                             ),
+                            subtitle: Text(
+                              isAvailable ? '$count classes' : 'No classes',
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant
+                                    .withValues(alpha: isAvailable ? 1 : 0.7),
+                              ),
+                            ),
+                            value: isAvailable && isEnabled,
+                            onChanged: isAvailable
+                                ? (v) {
+                                    setState(() {
+                                      if (v) {
+                                        _enabledTypes.add(type.index);
+                                      } else {
+                                        _enabledTypes.remove(type.index);
+                                      }
+                                    });
+                                  }
+                                : null,
                           ),
-                          value: isAvailable && isEnabled,
-                          onChanged: isAvailable
-                              ? (v) {
-                                  setState(() {
-                                    if (v) {
-                                      _enabledTypes.add(type.index);
-                                    } else {
-                                      _enabledTypes.remove(type.index);
-                                    }
-                                  });
-                                }
-                              : null,
                         ),
                       );
                     }),
