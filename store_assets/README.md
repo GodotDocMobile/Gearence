@@ -24,6 +24,11 @@ Generated store listing graphics for App Store and Google Play. All screenshots 
 
 ## Google Play
 
+### Store listing copy
+- English: `google_play/listing_en.md`
+- Simplified Chinese: `google_play/listing_zh.md`
+- Includes app name, short/full description, 0.6.2 What's new, store fields and graphics checklist.
+
 ### Store listing graphics
 - App icon: `google_play/icon_512.png` — 512 × 512, 32-bit RGBA PNG, 22.7 KB (limit 1024 KB).
 - Feature graphic: `google_play/feature_graphic_en.png`, `google_play/feature_graphic_zh.png` — 1024 × 500, 24-bit RGB PNG (no alpha).
