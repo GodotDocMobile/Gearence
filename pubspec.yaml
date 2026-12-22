@@ -1,7 +1,10 @@
 name: godotclassreference
-description: Third party godot class reference reader.
+description: Offline Godot Engine class reference for Android and iOS.
 
 publish_to: none
+homepage: https://gearence.com
+repository: https://github.com/GodotDocMobile/Gearence
+issue_tracker: https://github.com/GodotDocMobile/Gearence/issues
 # The following defines the version and build number for your application.
 # A version number is three numbers separated by dots, like 1.2.43
 # followed by an optional build number separated by a +.

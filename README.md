@@ -1,8 +1,8 @@
 # Gearence
 
-**Gearence** is a high-performance, third-party mobile documentation reader for the **Godot Engine**. Built for developers who need instant access to class references on the go, it provides a native, buttery-smooth experience even on resource-constrained hardware.
+**Gearence** is an offline Godot Engine class reference app for Android and iOS. It gives you instant access to the official class reference for 18 Godot releases (Godot 2.0 through 4.8) — search classes, methods, properties, signals, constants, enums, theme properties, and annotations without a connection.
 
-**[Download on Google Play](https://play.google.com/store/apps/details?id=com.fengjiongmax.godotclassreference)** | **[Download on AppStore](https://apps.apple.com/qa/app/godot-class-reference/id1523486419)** | **[Official Website](https://gearence.com/)**
+**[Download on the App Store](https://apps.apple.com/app/id1523486419)** | **[Get it on Google Play](https://play.google.com/store/apps/details?id=com.fengjiongmax.godotclassreference)** | **[Official Website](https://gearence.com/)** | **[Store Assets](store_assets/README.md)**
 
 ---
 
@@ -40,6 +40,7 @@
 ### Prerequisites
 
 * **Flutter SDK**: Latest stable version.
+* **Supported platforms**: Android 7.0+ and iOS 15.0+.
 
 ### Installation
 
