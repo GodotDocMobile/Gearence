@@ -104,6 +104,7 @@ class _BBOBCodeTextMultiLangState extends State<BBOBCodeTextMultiLang> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return DefaultTabController(
       length: 2,
+      initialIndex: tabIndex,
       child: Container(
         margin: EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
