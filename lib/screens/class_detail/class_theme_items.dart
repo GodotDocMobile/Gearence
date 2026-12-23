@@ -10,6 +10,7 @@ import 'package:godotclassreference/components/link_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
 import 'package:godotclassreference/components/transient_scrollbar.dart';
+import 'package:godotclassreference/components/tap_highlight_mixin.dart';
 
 class ClassThemeItems extends StatefulWidget {
   final ClassContent? clsContent;
@@ -21,7 +22,7 @@ class ClassThemeItems extends StatefulWidget {
 }
 
 class _ClassThemeItemsState extends State<ClassThemeItems>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, TapHighlightMixin<ClassThemeItems> {
   final ItemScrollController _scrollController = ItemScrollController();
   final ItemPositionsListener _itemPositionsListener =
       ItemPositionsListener.create();
@@ -69,6 +70,7 @@ class _ClassThemeItemsState extends State<ClassThemeItems>
         args.propertyType == PropertyType.ThemeItem) {
       final index = _themeItems.indexWhere((w) => w.name == args.fieldName);
       if (index != -1) {
+        highlightItem(_themeItems[index].name);
         _scrollController.scrollTo(
           curve: Curves.easeInOutCubic,
           index: index,
@@ -105,14 +107,16 @@ class _ClassThemeItemsState extends State<ClassThemeItems>
           itemCount: _themeItems.length,
           itemScrollController: _scrollController,
           itemPositionsListener: _itemPositionsListener,
-          itemBuilder: (context, index) =>
-              _buildThemeItemTile(_themeItems[index]),
+          itemBuilder: (context, index) => _buildThemeItemTile(
+            _themeItems[index],
+            highlighted: _themeItems[index].name == highlightedItemName,
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildThemeItemTile(ThemeItem t) {
+  Widget _buildThemeItemTile(ThemeItem t, {bool highlighted = false}) {
     final description = _translationCache[t.description] ?? t.description ?? '';
     final descriptionWidget = description.trim().isEmpty
         ? null
@@ -132,6 +136,7 @@ class _ClassThemeItemsState extends State<ClassThemeItems>
         ],
       ),
       body: descriptionWidget,
+      highlighted: highlighted,
     );
   }
 

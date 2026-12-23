@@ -12,6 +12,7 @@ import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
 import 'package:godotclassreference/components/transient_scrollbar.dart';
+import 'package:godotclassreference/components/tap_highlight_mixin.dart';
 
 class ClassMethods extends StatefulWidget {
   final ClassContent? clsContent;
@@ -23,7 +24,7 @@ class ClassMethods extends StatefulWidget {
 }
 
 class _ClassMethodsState extends State<ClassMethods>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, TapHighlightMixin<ClassMethods> {
   final ItemScrollController _scrollController = ItemScrollController();
   final ItemPositionsListener _itemPositionsListener =
       ItemPositionsListener.create();
@@ -74,6 +75,7 @@ class _ClassMethodsState extends State<ClassMethods>
         args.propertyType == PropertyType.Method) {
       final index = _methods.indexWhere((w) => w.name == args.fieldName);
       if (index != -1) {
+        highlightItem(_methods[index].name);
         _scrollController.scrollTo(
           curve: Curves.easeInOutCubic,
           index: index,
@@ -110,13 +112,16 @@ class _ClassMethodsState extends State<ClassMethods>
           itemCount: _methods.length,
           itemScrollController: _scrollController,
           itemPositionsListener: _itemPositionsListener,
-          itemBuilder: (context, index) => _buildMethodTile(_methods[index]),
+          itemBuilder: (context, index) => _buildMethodTile(
+            _methods[index],
+            highlighted: _methods[index].name == highlightedItemName,
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildMethodTile(Method m) {
+  Widget _buildMethodTile(Method m, {bool highlighted = false}) {
     final scheme = Theme.of(context).colorScheme;
     final args = m.arguments ?? [];
     final returnType = m.returnValue?.type;
@@ -172,6 +177,7 @@ class _ClassMethodsState extends State<ClassMethods>
         ],
       ),
       body: body,
+      highlighted: highlighted,
     );
   }
 

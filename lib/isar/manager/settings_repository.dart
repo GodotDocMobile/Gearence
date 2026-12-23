@@ -90,6 +90,14 @@ class SettingsRepository {
     return setting;
   }
 
+  UserSetting getDefaultCodeLanguage() {
+    var setting = get(MetadataKeys.defaultCodeLanguage);
+    setting ??= UserSetting(id: -1)
+      ..stringValue = CodeLanguages.gdscript
+      ..key = MetadataKeys.defaultCodeLanguage;
+    return setting;
+  }
+
   // Logic for your settingsRepo
   UserSetting getEnabledNodeTypes() {
     // Assuming you store this as a comma-separated string or a bitmask
@@ -131,7 +139,8 @@ class SettingsRepository {
       MetadataKeys.monoSpaceFont: storedValues.isMonospaced,
       MetadataKeys.translation: storedValues.translation,
       MetadataKeys.enabledNodeFilters: nodeFilters.join(','),
-      MetadataKeys.classParentFilter: ''
+      MetadataKeys.classParentFilter: '',
+      MetadataKeys.defaultCodeLanguage: CodeLanguages.gdscript,
     };
 
     prefsIsar.write((isar) {

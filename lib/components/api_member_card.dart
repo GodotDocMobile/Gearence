@@ -72,6 +72,7 @@ class ApiMemberCard extends StatelessWidget {
   final Widget? body;
   final EdgeInsetsGeometry margin;
   final EdgeInsetsGeometry padding;
+  final bool highlighted;
 
   const ApiMemberCard({
     super.key,
@@ -79,18 +80,37 @@ class ApiMemberCard extends StatelessWidget {
     this.body,
     this.margin = const EdgeInsets.fromLTRB(12, 4, 12, 8),
     this.padding = const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    this.highlighted = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
+    final highlightFill = Color.alphaBlend(
+      scheme.primary.withValues(alpha: 0.12),
+      scheme.surface,
+    );
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: highlighted ? highlightFill : scheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(
+          color: highlighted ? scheme.primary : scheme.outlineVariant,
+          width: highlighted ? 2 : 1,
+        ),
+        boxShadow: highlighted
+            ? [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.22),
+                  blurRadius: 12,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

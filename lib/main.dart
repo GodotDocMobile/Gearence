@@ -107,6 +107,7 @@ class _GCRAppState extends State<GCRApp> {
           final version = repo.getGodotVersion();
           final fontSizeRecord = repo.getFontSize();
           final monospaceRecord = repo.getMonospace();
+          final defaultCodeLanguageRecord = repo.getDefaultCodeLanguage();
 
           final hasTranslation =
               (double.tryParse(version.stringValue!) ?? 0.0) >= 3.4;
@@ -114,8 +115,7 @@ class _GCRAppState extends State<GCRApp> {
           Locale appLocale = Locale('en');
           List<Locale> supportedLocales = [Locale('en')];
           if (hasTranslation) {
-            final translations = (storedValues
-                        .configContent
+            final translations = (storedValues.configContent
                         .branchTranslations[version.stringValue!] ??
                     const <String>[])
                 .where((t) => t != 'en')
@@ -139,6 +139,8 @@ class _GCRAppState extends State<GCRApp> {
             monospace: monospaceRecord.boolValue ?? false,
             version: version.stringValue ?? godotVersions.last,
             translation: translation.stringValue ?? 'en',
+            defaultCodeLanguage:
+                defaultCodeLanguageRecord.stringValue ?? CodeLanguages.gdscript,
             child: MaterialApp(
               locale: appLocale,
               supportedLocales: supportedLocales,

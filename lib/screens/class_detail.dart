@@ -37,6 +37,9 @@ class _ClassDetailState extends State<ClassDetail>
   late List<ClassTab> _tabs;
   late List<Widget> _tabViews;
   Map<String, String> _translationCache = {};
+  bool _initialLinkHandled = false;
+  Animation<double>? _routeAnimation;
+  AnimationStatusListener? _routeStatusListener;
 
   @override
   void initState() {
@@ -57,10 +60,68 @@ class _ClassDetailState extends State<ClassDetail>
     // 4. Handle deep-links
     if (widget.args != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        onLinkTap(widget.args!);
-        if (mounted) blocs.tapEventBloc.add(widget.args!);
+        _scheduleInitialLink(widget.args!);
       });
     }
+  }
+
+  /// Waits for the page-push transition to finish before animating to the
+  /// target tab, otherwise the tab animation plays underneath the route
+  /// transition and is never visible (e.g. links to another class's member).
+  void _scheduleInitialLink(TapEventArg args) {
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation != null &&
+        animation.status != AnimationStatus.completed &&
+        animation.status != AnimationStatus.dismissed) {
+      _routeAnimation = animation;
+      _routeStatusListener = (status) {
+        if (status == AnimationStatus.completed) {
+          _detachRouteListener();
+          if (mounted) _applyInitialLink(args);
+        }
+      };
+      animation.addStatusListener(_routeStatusListener!);
+    } else {
+      _applyInitialLink(args);
+    }
+  }
+
+  void _detachRouteListener() {
+    if (_routeAnimation != null && _routeStatusListener != null) {
+      _routeAnimation!.removeStatusListener(_routeStatusListener!);
+    }
+    _routeAnimation = null;
+    _routeStatusListener = null;
+  }
+
+  TapEventArg _resolveTapEvent(TapEventArg args) {
+    final resolvedType = ClassRepository.resolvePropertyType(
+      args.className,
+      args.propertyType,
+      args.fieldName,
+    );
+    if (resolvedType == args.propertyType) return args;
+    return TapEventArg(
+      propertyType: resolvedType,
+      className: args.className,
+      fieldName: args.fieldName,
+      displayName: args.displayName,
+    );
+  }
+
+  bool _sameTapTarget(TapEventArg a, TapEventArg b) {
+    return a.className == b.className &&
+        a.fieldName == b.fieldName &&
+        a.propertyType == b.propertyType;
+  }
+
+  void _applyInitialLink(TapEventArg rawArgs) {
+    if (_initialLinkHandled || !mounted) return;
+    _initialLinkHandled = true;
+    final args = _resolveTapEvent(rawArgs);
+    onLinkTap(args);
+    if (mounted) blocs.tapEventBloc.add(args);
   }
 
   Future<void> _prepareUiLabels() async {
@@ -89,11 +150,13 @@ class _ClassDetailState extends State<ClassDetail>
 
   @override
   void dispose() {
+    _detachRouteListener();
     tabController.dispose();
     super.dispose();
   }
 
-  void onLinkTap(TapEventArg args) async {
+  void onLinkTap(TapEventArg rawArgs) async {
+    final args = _resolveTapEvent(rawArgs);
     if (args.className == widget.className) {
       int index = _tabs.indexWhere((w) => w.type == args.propertyType);
       if (index != -1 && index != tabController.index) {
@@ -123,6 +186,10 @@ class _ClassDetailState extends State<ClassDetail>
           current.className.isNotEmpty && ModalRoute.of(context)!.isCurrent,
       listener: (context, state) {
         onLinkTap(state);
+        final resolved = _resolveTapEvent(state);
+        if (state.className.isNotEmpty && !_sameTapTarget(state, resolved)) {
+          blocs.tapEventBloc.add(resolved);
+        }
       },
       child: Builder(builder: (context) {
         return MediaQuery(

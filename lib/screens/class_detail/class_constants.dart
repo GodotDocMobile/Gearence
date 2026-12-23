@@ -9,6 +9,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/transient_scrollbar.dart';
+import 'package:godotclassreference/components/tap_highlight_mixin.dart';
 
 class ClassConstants extends StatefulWidget {
   final ClassContent? clsContent;
@@ -20,7 +21,7 @@ class ClassConstants extends StatefulWidget {
 }
 
 class _ClassConstantsState extends State<ClassConstants>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, TapHighlightMixin<ClassConstants> {
   final ItemScrollController _scrollController = ItemScrollController();
   final ItemPositionsListener _itemPositionsListener =
       ItemPositionsListener.create();
@@ -68,6 +69,7 @@ class _ClassConstantsState extends State<ClassConstants>
       final targetIndex =
           _onlyConstants.indexWhere((w) => w.name == args.fieldName);
       if (targetIndex != -1) {
+        highlightItem(_onlyConstants[targetIndex].name);
         _scrollController.scrollTo(
           curve: Curves.easeInOutCubic,
           index: targetIndex,
@@ -107,14 +109,17 @@ class _ClassConstantsState extends State<ClassConstants>
           itemPositionsListener: _itemPositionsListener,
           itemBuilder: (context, index) {
             final c = _onlyConstants[index];
-            return _buildConstantTile(c);
+            return _buildConstantTile(
+              c,
+              highlighted: c.name == highlightedItemName,
+            );
           },
         ),
       ),
     );
   }
 
-  Widget _buildConstantTile(Constant c) {
+  Widget _buildConstantTile(Constant c, {bool highlighted = false}) {
     final scheme = Theme.of(context).colorScheme;
     final value = c.value?.toString() ?? '';
     final description =
@@ -146,6 +151,7 @@ class _ClassConstantsState extends State<ClassConstants>
         ],
       ),
       body: descriptionWidget,
+      highlighted: highlighted,
     );
   }
 

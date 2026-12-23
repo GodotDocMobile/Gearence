@@ -156,6 +156,37 @@ class ClassRepository {
   /// O(1) lookup for ClassDetail and Links
   static ClassContent? getClass(String name) => _cache[name];
 
+  /// Resolves ambiguous doc links (e.g. `[constant SOME_ENUM_VALUE]`) to the
+  /// tab that actually owns the member. Godot's BBCode marks enum values as
+  /// `constant`, while they are stored together with enum metadata in the
+  /// class constants list.
+  static PropertyType? resolvePropertyType(
+    String? className,
+    PropertyType? propertyType,
+    String fieldName,
+  ) {
+    if (propertyType != PropertyType.Constant &&
+        propertyType != PropertyType.Enum) {
+      return propertyType;
+    }
+    final cls = className == null ? null : getClass(className);
+    if (cls == null) return propertyType;
+
+    final matchingConstants =
+        cls.constants.where((c) => c.name == fieldName).toList();
+    if (matchingConstants.isNotEmpty) {
+      final isEnumMember =
+          matchingConstants.any((c) => (c.enumValue ?? '').isNotEmpty);
+      return isEnumMember ? PropertyType.Enum : PropertyType.Constant;
+    }
+
+    if (propertyType == PropertyType.Enum) {
+      final isEnumGroup = cls.constants.any((c) => c.enumValue == fieldName);
+      if (isEnumGroup) return PropertyType.Enum;
+    }
+    return propertyType;
+  }
+
   /// The full, sorted list for the main UI
   static List<ClassContent> getClassList() => _classList;
 

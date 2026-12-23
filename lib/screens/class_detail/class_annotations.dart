@@ -11,6 +11,7 @@ import 'package:godotclassreference/helpers/trim_translate.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:godotclassreference/components/transient_scrollbar.dart';
+import 'package:godotclassreference/components/tap_highlight_mixin.dart';
 
 class ClassAnnotations extends StatefulWidget {
   final ClassContent? clsContent;
@@ -22,7 +23,7 @@ class ClassAnnotations extends StatefulWidget {
 }
 
 class _ClassAnnotationsState extends State<ClassAnnotations>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, TapHighlightMixin<ClassAnnotations> {
   final ItemScrollController _scrollController = ItemScrollController();
   final ItemPositionsListener _itemPositionsListener =
       ItemPositionsListener.create();
@@ -70,6 +71,7 @@ class _ClassAnnotationsState extends State<ClassAnnotations>
         args.propertyType == PropertyType.Annotation) {
       final index = _annotations.indexWhere((w) => w.name == args.fieldName);
       if (index != -1) {
+        highlightItem(_annotations[index].name);
         _scrollController.scrollTo(
           curve: Curves.easeInOutCubic,
           index: index,
@@ -106,14 +108,16 @@ class _ClassAnnotationsState extends State<ClassAnnotations>
           itemCount: _annotations.length,
           itemScrollController: _scrollController,
           itemPositionsListener: _itemPositionsListener,
-          itemBuilder: (context, index) =>
-              _buildAnnotationTile(_annotations[index]),
+          itemBuilder: (context, index) => _buildAnnotationTile(
+            _annotations[index],
+            highlighted: _annotations[index].name == highlightedItemName,
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildAnnotationTile(Annotation m) {
+  Widget _buildAnnotationTile(Annotation m, {bool highlighted = false}) {
     final scheme = Theme.of(context).colorScheme;
     final args = m.params ?? [];
     final hasArgs = args.isNotEmpty;
@@ -171,6 +175,7 @@ class _ClassAnnotationsState extends State<ClassAnnotations>
         ],
       ),
       body: body,
+      highlighted: highlighted,
     );
   }
 

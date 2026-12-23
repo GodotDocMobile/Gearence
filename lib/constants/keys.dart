@@ -9,6 +9,7 @@ abstract class MetadataKeys {
   static const String storageSaver = 'storage_saver';
   static const String enabledNodeFilters = 'enabled_node_filters';
   static const String classParentFilter = 'class_parent_filter';
+  static const String defaultCodeLanguage = 'default_code_language';
 
   static const String versionPrefix = 'doc_ver_'; // Used for dynamic keys
   // Helper for dynamic version keys
@@ -40,6 +41,13 @@ final godotVersions = [
   "4.7",
   "4.8",
 ];
+
+abstract class CodeLanguages {
+  static const String gdscript = 'gdscript';
+  static const String csharp = 'csharp';
+
+  static String label(String value) => value == csharp ? 'C#' : 'GDScript';
+}
 
 abstract class UIInfoKeys {
   UIInfoKeys._();

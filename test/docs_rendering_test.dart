@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/constants/keys.dart';
 import 'package:godotclassreference/isar/manager/class_repository.dart';
@@ -99,6 +100,47 @@ void main() {
       await prefsIsar.close();
       if (tempDir.existsSync()) await tempDir.delete(recursive: true);
     });
+
+    testWidgets(
+      'DescriptionText resolves enum-valued constant links to Enums',
+      (tester) async {
+        await useDocs('4.8', 'en');
+        await tester.runAsync(() => ClassRepository.init(currentDocsIsar!));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: lightTheme,
+            home: Scaffold(
+              body: DescriptionText(
+                className: 'Node',
+                content:
+                    'See [constant AUTO_TRANSLATE_MODE_DISABLED] and [constant NOTIFICATION_ENTER_TREE].',
+                descriptionUsedBy: DescriptionUsedBy.Normal,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('AUTO_TRANSLATE_MODE_DISABLED'));
+        await tester.pump();
+        expect(blocs.tapEventBloc.state.propertyType, PropertyType.Enum);
+        expect(
+          blocs.tapEventBloc.state.fieldName,
+          'AUTO_TRANSLATE_MODE_DISABLED',
+        );
+
+        await tester.tap(find.text('NOTIFICATION_ENTER_TREE'));
+        await tester.pump();
+        expect(blocs.tapEventBloc.state.propertyType, PropertyType.Constant);
+        expect(
+          blocs.tapEventBloc.state.fieldName,
+          'NOTIFICATION_ENTER_TREE',
+        );
+        blocs.tapEventBloc.reached();
+      },
+      skip: !hasAssets,
+    );
 
     testWidgets(
       'DescriptionText renders BBCode links, code, and formatting',

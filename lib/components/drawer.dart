@@ -167,6 +167,36 @@ class GCRDrawerState extends State<GCRDrawer> {
     setState(() {});
   }
 
+  Future<void> _pickDefaultCodeLanguage(
+    BuildContext context,
+    String currentLanguage,
+  ) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => _PickerSheet(
+        title: 'Default code language',
+        options: const [
+          _PickerOption(
+            value: CodeLanguages.gdscript,
+            label: 'GDScript',
+          ),
+          _PickerOption(
+            value: CodeLanguages.csharp,
+            label: 'C#',
+          ),
+        ],
+        selectedValue: currentLanguage,
+      ),
+    );
+    if (selected == null || selected == currentLanguage || !mounted) return;
+    settingsRepo.saveSettings(
+      settingsRepo.getDefaultCodeLanguage()..stringValue = selected,
+    );
+    setState(() {});
+  }
+
   Widget _selectTranslation(
     BuildContext context,
     String currentVersion,
@@ -200,6 +230,9 @@ class GCRDrawerState extends State<GCRDrawer> {
     final translation = settingsRepo.getTranslation().stringValue ?? 'en';
     final isDark = settingsRepo.getIsDarkMode().boolValue == true;
     final isMonospace = settingsRepo.getMonospace().boolValue == true;
+    final defaultCodeLanguage =
+        settingsRepo.getDefaultCodeLanguage().stringValue ??
+            CodeLanguages.gdscript;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final drawerWidth = math.min(360.0, screenWidth * 0.9);
 
@@ -299,6 +332,16 @@ class GCRDrawerState extends State<GCRDrawer> {
                   );
                   setState(() {});
                 },
+              ),
+              ListTile(
+                leading: const Icon(Icons.code),
+                title: const Text('Default code language'),
+                subtitle: Text(CodeLanguages.label(defaultCodeLanguage)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _pickDefaultCodeLanguage(
+                  context,
+                  defaultCodeLanguage,
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.info_outline),

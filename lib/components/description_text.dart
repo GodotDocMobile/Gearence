@@ -10,6 +10,7 @@ import 'package:godotclassreference/helpers/semantic_helpers.dart';
 import 'package:godotclassreference/isar/schema/class_content.dart';
 import 'package:godotclassreference/theme/themes.dart';
 import 'package:godotclassreference/constants/colors.dart';
+import 'package:godotclassreference/isar/manager/class_repository.dart';
 import 'package:isar_plus/isar_plus.dart';
 
 enum DescriptionUsedBy {
@@ -103,13 +104,19 @@ class _DescriptionTextState extends State<DescriptionText> {
                     ),
                   ),
                   onTap: () {
+                    final linkClassName = name.contains('.')
+                        ? name.split('.').first
+                        : widget.className;
+                    final fieldName =
+                        name.contains('.') ? name.split('.').last : name;
                     final args = TapEventArg(
-                      propertyType: linkTypeFromString(tag),
-                      className: name.contains('.')
-                          ? name.split('.').first
-                          : widget.className,
-                      fieldName:
-                          name.contains('.') ? name.split('.').last : name,
+                      propertyType: ClassRepository.resolvePropertyType(
+                        linkClassName,
+                        linkTypeFromString(tag),
+                        fieldName,
+                      ),
+                      className: linkClassName,
+                      fieldName: fieldName,
                     );
                     blocs.tapEventBloc.add(args);
                   },

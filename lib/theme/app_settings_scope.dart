@@ -5,6 +5,7 @@ class AppSettingsScope extends InheritedWidget {
   final bool monospace;
   final String version;
   final String translation;
+  final String defaultCodeLanguage;
 
   const AppSettingsScope({
     super.key,
@@ -12,6 +13,7 @@ class AppSettingsScope extends InheritedWidget {
     required this.monospace,
     required this.version,
     required this.translation,
+    required this.defaultCodeLanguage,
     required super.child,
   });
 
@@ -24,6 +26,7 @@ class AppSettingsScope extends InheritedWidget {
     return fontSize != oldWidget.fontSize ||
         monospace != oldWidget.monospace ||
         version != oldWidget.version ||
-        translation != oldWidget.translation;
+        translation != oldWidget.translation ||
+        defaultCodeLanguage != oldWidget.defaultCodeLanguage;
   }
 }

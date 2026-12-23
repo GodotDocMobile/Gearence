@@ -5,6 +5,8 @@ import 'package:flutter_highlight/flutter_highlight.dart';
 import 'package:flutter_highlight/themes/arduino-light.dart';
 import 'package:flutter_highlight/themes/atom-one-dark.dart';
 import 'package:godotclassreference/theme/themes.dart';
+import 'package:godotclassreference/constants/keys.dart';
+import 'package:godotclassreference/theme/app_settings_scope.dart';
 
 class BBOBCodeTextMultiLang extends StatefulWidget {
   final bbob.Element bbobElement;
@@ -19,6 +21,9 @@ class _BBOBCodeTextMultiLangState extends State<BBOBCodeTextMultiLang> {
   int tabIndex = 0;
   String gdScriptCodeText = '';
   String cSharpScriptCOdeText = '';
+  bool _hasGdScript = false;
+  bool _hasCSharp = false;
+  bool _initialTabChosen = false;
 
   @override
   void initState() {
@@ -27,12 +32,31 @@ class _BBOBCodeTextMultiLangState extends State<BBOBCodeTextMultiLang> {
         var e = c as bbob.Element;
         if (e.tag == 'gdscript') {
           gdScriptCodeText = e.textContent;
+          _hasGdScript = true;
         } else {
           cSharpScriptCOdeText = e.textContent;
+          _hasCSharp = true;
         }
       }
     }
     super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialTabChosen) return;
+    _initialTabChosen = true;
+    final preferredLanguage =
+        AppSettingsScope.maybeOf(context)?.defaultCodeLanguage ??
+            CodeLanguages.gdscript;
+    if (_hasGdScript && _hasCSharp) {
+      tabIndex = preferredLanguage == CodeLanguages.csharp ? 1 : 0;
+    } else if (!_hasGdScript && _hasCSharp) {
+      tabIndex = 1;
+    } else {
+      tabIndex = 0;
+    }
   }
 
   Widget codeDisplayWidget(bool isDark) {
@@ -106,7 +130,7 @@ class _BBOBCodeTextMultiLangState extends State<BBOBCodeTextMultiLang> {
                   child: Container(
                     padding: EdgeInsets.all(10),
                     child: Text(
-                      "CSharp",
+                      "C#",
                       style: TextStyle(
                           color: isDark ? Colors.white : Colors.black),
                     ),

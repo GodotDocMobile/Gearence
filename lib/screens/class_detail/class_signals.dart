@@ -10,6 +10,7 @@ import 'package:godotclassreference/components/description_text.dart';
 import 'package:godotclassreference/bloc/blocs.dart';
 import 'package:godotclassreference/components/zero_content_hint.dart';
 import 'package:godotclassreference/components/transient_scrollbar.dart';
+import 'package:godotclassreference/components/tap_highlight_mixin.dart';
 
 class ClassSignals extends StatefulWidget {
   final ClassContent? clsContent;
@@ -21,7 +22,7 @@ class ClassSignals extends StatefulWidget {
 }
 
 class _ClassSignalsState extends State<ClassSignals>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, TapHighlightMixin<ClassSignals> {
   final ItemScrollController _scrollController = ItemScrollController();
   final ItemPositionsListener _itemPositionsListener =
       ItemPositionsListener.create();
@@ -70,6 +71,7 @@ class _ClassSignalsState extends State<ClassSignals>
         args.propertyType == PropertyType.Signal) {
       final index = _signals.indexWhere((w) => w.name == args.fieldName);
       if (index != -1) {
+        highlightItem(_signals[index].name);
         _scrollController.scrollTo(
           curve: Curves.easeInOutCubic,
           index: index,
@@ -106,13 +108,16 @@ class _ClassSignalsState extends State<ClassSignals>
           itemCount: _signals.length,
           itemScrollController: _scrollController,
           itemPositionsListener: _itemPositionsListener,
-          itemBuilder: (context, index) => _buildSignalTile(_signals[index]),
+          itemBuilder: (context, index) => _buildSignalTile(
+            _signals[index],
+            highlighted: _signals[index].name == highlightedItemName,
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSignalTile(Signal s) {
+  Widget _buildSignalTile(Signal s, {bool highlighted = false}) {
     final scheme = Theme.of(context).colorScheme;
     final args = s.arguments ?? [];
     final hasArgs = args.isNotEmpty;
@@ -163,6 +168,7 @@ class _ClassSignalsState extends State<ClassSignals>
         ],
       ),
       body: body,
+      highlighted: highlighted,
     );
   }
 
