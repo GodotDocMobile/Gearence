@@ -156,6 +156,63 @@ class ClassRepository {
   /// O(1) lookup for ClassDetail and Links
   static ClassContent? getClass(String name) => _cache[name];
 
+  static bool _ownsConstantOrEnum(ClassContent cls, String fieldName) {
+    return cls.constants.any((c) => c.name == fieldName) ||
+        cls.constants.any((c) => c.enumValue == fieldName);
+  }
+
+  static bool _isEnumTarget(ClassContent cls, String fieldName) {
+    final matching = cls.constants.where((c) => c.name == fieldName);
+    if (matching.isNotEmpty) {
+      return matching.any((c) => (c.enumValue ?? '').isNotEmpty);
+    }
+    return cls.constants.any((c) => c.enumValue == fieldName);
+  }
+
+  /// Resolves constant/enum doc links to the class and tab that own the target.
+  ///
+  /// Godot's BBCode tags enum values as `[constant NAME]` and omits the class
+  /// qualifier for global-scope constants (e.g. `PROPERTY_HINT_GLOBAL_FILE`
+  /// referenced from `@GDScript`). Returns the original event if nothing better
+  /// can be determined.
+  static TapEventArg resolveTapTarget(TapEventArg args) {
+    if (args.fieldName.isEmpty ||
+        (args.propertyType != PropertyType.Constant &&
+            args.propertyType != PropertyType.Enum)) {
+      return args;
+    }
+
+    ClassContent? owner;
+    final current = args.className.isEmpty ? null : getClass(args.className);
+    if (current != null && _ownsConstantOrEnum(current, args.fieldName)) {
+      owner = current;
+    } else {
+      final globalScope = getClass('@GlobalScope');
+      if (globalScope != null &&
+          _ownsConstantOrEnum(globalScope, args.fieldName)) {
+        owner = globalScope;
+      } else {
+        final matches = _classList
+            .where((cls) => _ownsConstantOrEnum(cls, args.fieldName))
+            .toList();
+        if (matches.length == 1) owner = matches.first;
+      }
+    }
+
+    if (owner == null || owner.name == null) return args;
+    final isEnum = _isEnumTarget(owner, args.fieldName);
+    final resolvedType = isEnum ? PropertyType.Enum : PropertyType.Constant;
+    if (owner.name == args.className && resolvedType == args.propertyType) {
+      return args;
+    }
+    return TapEventArg(
+      propertyType: resolvedType,
+      className: owner.name!,
+      fieldName: args.fieldName,
+      displayName: args.displayName,
+    );
+  }
+
   /// Resolves ambiguous doc links (e.g. `[constant SOME_ENUM_VALUE]`) to the
   /// tab that actually owns the member. Godot's BBCode marks enum values as
   /// `constant`, while they are stored together with enum metadata in the

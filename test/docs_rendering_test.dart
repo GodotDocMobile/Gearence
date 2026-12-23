@@ -143,6 +143,41 @@ void main() {
     );
 
     testWidgets(
+      'DescriptionText resolves global-scope constant links to owning class',
+      (tester) async {
+        await useDocs('4.8', 'en');
+        await tester.runAsync(() => ClassRepository.init(currentDocsIsar!));
+
+        expect(ClassRepository.getClass('@GlobalScope'), isNotNull);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: lightTheme,
+            home: Scaffold(
+              body: DescriptionText(
+                className: '@GDScript',
+                content: 'See also [constant PROPERTY_HINT_GLOBAL_FILE].',
+                descriptionUsedBy: DescriptionUsedBy.Normal,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('PROPERTY_HINT_GLOBAL_FILE'));
+        await tester.pump();
+        expect(blocs.tapEventBloc.state.className, '@GlobalScope');
+        expect(blocs.tapEventBloc.state.propertyType, PropertyType.Enum);
+        expect(
+          blocs.tapEventBloc.state.fieldName,
+          'PROPERTY_HINT_GLOBAL_FILE',
+        );
+        blocs.tapEventBloc.reached();
+      },
+      skip: !hasAssets,
+    );
+
+    testWidgets(
       'DescriptionText renders BBCode links, code, and formatting',
       (tester) async {
         await useDocs('4.8', 'en');

@@ -109,14 +109,12 @@ class _DescriptionTextState extends State<DescriptionText> {
                         : widget.className;
                     final fieldName =
                         name.contains('.') ? name.split('.').last : name;
-                    final args = TapEventArg(
-                      propertyType: ClassRepository.resolvePropertyType(
-                        linkClassName,
-                        linkTypeFromString(tag),
-                        fieldName,
+                    final args = ClassRepository.resolveTapTarget(
+                      TapEventArg(
+                        propertyType: linkTypeFromString(tag),
+                        className: linkClassName,
+                        fieldName: fieldName,
                       ),
-                      className: linkClassName,
-                      fieldName: fieldName,
                     );
                     blocs.tapEventBloc.add(args);
                   },

@@ -96,18 +96,7 @@ class _ClassDetailState extends State<ClassDetail>
   }
 
   TapEventArg _resolveTapEvent(TapEventArg args) {
-    final resolvedType = ClassRepository.resolvePropertyType(
-      args.className,
-      args.propertyType,
-      args.fieldName,
-    );
-    if (resolvedType == args.propertyType) return args;
-    return TapEventArg(
-      propertyType: resolvedType,
-      className: args.className,
-      fieldName: args.fieldName,
-      displayName: args.displayName,
-    );
+    return ClassRepository.resolveTapTarget(args);
   }
 
   bool _sameTapTarget(TapEventArg a, TapEventArg b) {
